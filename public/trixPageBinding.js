@@ -9,7 +9,13 @@ export function bindTrixPage($w,{
   'btnTrixConsent','checkTrixConsent','inputTrixMessage','txtTrixConversation',
   'txtTrixAccess','txtTrixBalance'];
  const elements={};
- for(const id of ids){try{elements[id]=$w('#'+id)}catch{elements[id]=null}}
+ for(const id of ids){
+  try{
+   const candidate=$w('#'+id);
+   // A missing selection may return an object instead of throwing.
+   elements[id]=candidate&&candidate.id===id?candidate:null;
+  }catch{elements[id]=null}
+ }
  for(const id of ['inputTrixCpf','inputTrixPassword','txtTrixStatus','btnTrixLogin']){
   if(!elements[id])throw Error('TRIX_ELEMENT_REQUIRED:'+id);
  }
@@ -24,9 +30,16 @@ export function bindTrixPage($w,{
  let state=null,previousPhase=null;
  const visible=(id,yes)=>{
   const element=elements[id];if(!element)return;
+  if(!['expand','show','hide','collapse'].every(name=>typeof element[name]==='function'))
+   throw Error('TRIX_ELEMENT_VISIBILITY_UNSUPPORTED:'+id);
   if(yes){element.expand();element.show()}else{element.hide();element.collapse()}
  };
- const enabled=(id,yes)=>{const element=elements[id];if(element)(yes?element.enable():element.disable())};
+ const enabled=(id,yes)=>{
+  const element=elements[id];if(!element)return;
+  if(typeof element.enable!=='function'||typeof element.disable!=='function')
+   throw Error('TRIX_ELEMENT_ENABLE_UNSUPPORTED:'+id);
+  if(yes)element.enable();else element.disable();
+ };
  const text=(id,value)=>{if(elements[id])elements[id].text=value};
  const noticeReady=()=>isCurrentNoticePresented()===true;
  const consentButton=()=>enabled('btnTrixConsent',
