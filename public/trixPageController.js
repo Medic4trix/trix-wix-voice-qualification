@@ -26,8 +26,9 @@ export function createTrixPageController({configured=false,createBridge,render,r
    message='Confira o CPF e a senha.';emit();return false;
   }
   const seq=++epoch;busy=true;message='Entrando...';emit();
-  const current=createBridge();bridge=current;
+  let current=null;
   try{
+   current=createBridge();bridge=current;
    await current.login({cpf,password});
    if(seq!==epoch)return false;
    const result=await current.request('consentRead');
@@ -43,7 +44,7 @@ export function createTrixPageController({configured=false,createBridge,render,r
    }else{phase='CONSENT_REQUIRED';message='Leia as informações de consentimento para continuar.'}
    return true;
   }catch{
-   if(seq===epoch){current.close();bridge=null;reset();phase='SIGNED_OUT';message='Não foi possível entrar. Confira seus dados ou tente novamente.'}
+   if(seq===epoch){if(current)current.close();bridge=null;reset();phase='SIGNED_OUT';message='Não foi possível entrar. Confira seus dados ou tente novamente.'}
    return false;
   }finally{if(seq===epoch){busy=false;emit()}}
  };
@@ -99,14 +100,14 @@ export function createTrixPageController({configured=false,createBridge,render,r
   }finally{if(seq===epoch){busy=false;emit()}}
  };
  const logout=async()=>{
-  const current=bridge;++epoch;bridge=null;reset();busy=false;
+  const current=bridge;const seq=++epoch;bridge=null;reset();busy=false;
   phase=configured?'SIGNED_OUT':'UNCONFIGURED';message='';emit();
   if(!current)return true;
   try{
    const result=await current.logout();
-   if(result?.revocationConfirmed!==true){message='Acesso local encerrado. A saída no servidor não foi confirmada.';emit();return false}
+   if(result?.revocationConfirmed!==true){if(seq===epoch){message='Acesso local encerrado. A saída no servidor não foi confirmada.';emit()}return false}
    return true;
-  }catch{message='Acesso local encerrado. A saída no servidor não foi confirmada.';emit();return false}
+  }catch{if(seq===epoch){message='Acesso local encerrado. A saída no servidor não foi confirmada.';emit()}return false}
   finally{current.close()}
  };
  emit();
