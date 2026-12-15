@@ -10,12 +10,12 @@ class Element{
  onClick(fn){this.events.click=fn} onChange(fn){this.events.change=fn}
  onCustomValidation(fn){this.validate=fn} resetValidityIndication(){}
 }
-function setup({configured=true,accepted=true,missing=[],reviewed=false}={}){
+function setup({configured=true,accepted=true,missing=[],reviewed=false,missingAsObject=false}={}){
  const elements={};for(const id of [
   'inputTrixCpf','inputTrixPassword','txtTrixStatus','btnTrixLogin','btnTrixCadastro',
   'btnTrixLogout','btnTrixVoice','btnTrixSend','btnTrixEnd','btnTrixConsent',
   'checkTrixConsent','inputTrixMessage','txtTrixConversation','txtTrixAccess','txtTrixBalance','btnTrixPlans',
- ])if(!missing.includes(id))elements[id]=new Element();
+ ])if(!missing.includes(id)){elements[id]=new Element();elements[id].id=id}
  elements.btnTrixPlans.link='/existing-plans';
  elements.btnTrixCadastro.link='/existing-signup';
  const calls=[];let id=0;
@@ -31,7 +31,7 @@ function setup({configured=true,accepted=true,missing=[],reviewed=false}={}){
     interaction_id:args.body.interaction_id,response_class:'NONCLINICAL',text:'<b>Olá</b>'}};
   },
  };
- const controller=bindTrixPage(selector=>{const value=elements[selector.slice(1)];if(!value)throw Error('missing');return value},{
+ const controller=bindTrixPage(selector=>{const value=elements[selector.slice(1)];if(!value){if(missingAsObject)return {};throw Error('missing')}return value},{
   createController:createTrixPageController,configured,
   createBridge:()=>{calls.push(['create']);return bridge},
   randomId:()=>String(++id),isCurrentNoticePresented:()=>reviewed,
@@ -94,4 +94,13 @@ test('end button signs out clears fields and history',async()=>{
  assert.equal(s.elements.btnTrixLogin.collapsed,false);
  assert.equal(s.elements.btnTrixSend.enabled,false);
  assert.equal(s.calls.filter(c=>c[0]==='logout').length,1);
+});
+
+test('missing optional Wix selection object does not receive element methods',async()=>{
+ const s=setup({missing:['btnTrixLogout','btnTrixVoice','inputTrixMessage','checkTrixConsent'],missingAsObject:true});
+ await s.login();
+ assert.equal(s.elements.btnTrixSend.enabled,false);
+});
+test('missing required selection object reports exact ID',()=>{
+ assert.throws(()=>setup({missing:['btnTrixLogin'],missingAsObject:true}),/TRIX_ELEMENT_REQUIRED:btnTrixLogin/);
 });
