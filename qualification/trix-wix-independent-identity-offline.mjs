@@ -43,5 +43,22 @@ export function createIndependentIdentityOfflineBridge({ports}) {
     if(!response.ok && response.status===401) {token=null;generation++}
     return response;
   };
-  return Object.freeze({login,request,close});
+  const logout=async()=>{
+    if(closed) throw Error('INDEPENDENT_SESSION_CLOSED');
+    const previous=token;
+    token=null;
+    generation++;
+    if(!previous) return Object.freeze({authenticated:false,revocationConfirmed:false});
+    let response;
+    try {
+      response=await ports.dispatch(Object.freeze({
+        method:'POST',path:'/v1/independent/authentication/logout',
+        headers:Object.freeze({Authorization:'Bearer '+previous}),
+      }));
+    } catch {throw Error('INDEPENDENT_LOGOUT_UNAVAILABLE')}
+    if(response?.status!==200 || response?.body?.status!=='logged_out')
+      throw Error('INDEPENDENT_LOGOUT_UNCONFIRMED');
+    return Object.freeze({authenticated:false,revocationConfirmed:true});
+  };
+  return Object.freeze({login,request,logout,close});
 }
