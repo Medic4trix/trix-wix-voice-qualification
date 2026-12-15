@@ -1,0 +1,115 @@
+/* Page state only. No fetch, storage, credentials in view state, or voice activation. */
+export function createTrixPageController({configured=false,createBridge,render,randomId}={}) {
+ if(typeof render!=='function')throw Error('TRIX_VIEW_REQUIRED');
+ if(configured!==false&&configured!==true)throw Error('TRIX_CONFIGURATION_INVALID');
+ if(configured&&(typeof createBridge!=='function'||typeof randomId!=='function'))
+  throw Error('TRIX_CONFIGURATION_INVALID');
+ let bridge=null,binding=null,pending=null,history=[],revision=0,epoch=0,busy=false;
+ let phase=configured?'SIGNED_OUT':'UNCONFIGURED',message='';
+ const emit=()=>render(Object.freeze({
+  phase,busy,message,pending:pending!==null,voiceEnabled:false,
+  history:Object.freeze(history.map(item=>Object.freeze({...item}))),
+ }));
+ const reset=()=>{binding=null;pending=null;history=[];revision=0};
+ const readyBinding=async()=>{
+  const result=await bridge.request('bootstrap');
+  if(!result?.ok)throw Error('TRIX_BOOTSTRAP_REJECTED');
+  const data=result.body;
+  if(typeof data?.session?.session_id!=='string'||!data.session.session_id||
+     typeof data?.conversation?.conversation_id!=='string'||!data.conversation.conversation_id||
+     data.session.session_id!==data.conversation.session_id)throw Error('TRIX_BINDING_REJECTED');
+  return {sessionId:data.session.session_id,conversationId:data.conversation.conversation_id};
+ };
+ const login=async({cpf,password}={})=>{
+  if(!configured||busy||phase!=='SIGNED_OUT')return false;
+  if(typeof cpf!=='string'||!/^[0-9]{11}$/.test(cpf)||typeof password!=='string'||password.length<15||password.length>128){
+   message='Confira o CPF e a senha.';emit();return false;
+  }
+  const seq=++epoch;busy=true;message='Entrando...';emit();
+  let current=null;
+  try{
+   current=createBridge();bridge=current;
+   await current.login({cpf,password});
+   if(seq!==epoch)return false;
+   const result=await current.request('consentRead');
+   if(seq!==epoch)return false;
+   const consent=result?.body?.current;
+   if(!result?.ok||!['ACCEPTED','WITHDRAWN','NOT_ACCEPTED','NOT_CURRENT'].includes(consent?.status)||
+      !Number.isInteger(consent.revision)||consent.revision<0)throw Error('TRIX_CONSENT_REJECTED');
+   revision=consent.revision;
+   if(consent.status==='ACCEPTED'){
+    const resolved=await readyBinding();
+    if(seq!==epoch)return false;
+    binding=resolved;phase='READY';message='';
+   }else{phase='CONSENT_REQUIRED';message='Leia as informações de consentimento para continuar.'}
+   return true;
+  }catch{
+   if(seq===epoch){if(current)current.close();bridge=null;reset();phase='SIGNED_OUT';message='Não foi possível entrar. Confira seus dados ou tente novamente.'}
+   return false;
+  }finally{if(seq===epoch){busy=false;emit()}}
+ };
+ const acceptConsent=async({checked=false,noticeReviewed=false}={})=>{
+  if(phase!=='CONSENT_REQUIRED'||busy||checked!==true||noticeReviewed!==true)return false;
+  const seq=epoch;busy=true;message='Registrando consentimento...';emit();
+  try{
+   const result=await bridge.request('consentWrite',{body:{action:'ACCEPT',expected_revision:revision}});
+   if(seq!==epoch)return false;
+   if(!result?.ok||result.body?.status!=='ACCEPTED'||result.body.revision!==revision+1)throw Error('TRIX_CONSENT_REJECTED');
+   revision=result.body.revision;
+   const read=await bridge.request('consentRead');
+   if(seq!==epoch)return false;
+   if(!read?.ok||read.body?.current?.status!=='ACCEPTED'||read.body.current.revision!==revision)
+    throw Error('TRIX_CONSENT_REJECTED');
+   const resolved=await readyBinding();
+   if(seq!==epoch)return false;
+   binding=resolved;phase='READY';message='';return true;
+  }catch{
+   if(seq===epoch){binding=null;phase='CONSENT_REQUIRED';message='Não foi possível confirmar o consentimento. Entre novamente para atualizar a situação.'}
+   return false;
+  }finally{if(seq===epoch){busy=false;emit()}}
+ };
+ const send=async(text)=>{
+  if(phase!=='READY'||busy||typeof text!=='string'||!text.trim())return false;
+  if(pending&&pending.text!==text){message='Confirme o envio anterior antes de enviar outra mensagem.';emit();return false}
+  if(!pending)pending={
+   schema_version:'native.text.turn.v1',message_id:randomId(),interaction_id:randomId(),
+   conversation_id:binding.conversationId,session_id:binding.sessionId,
+   idempotency_key:randomId(),text,
+  };
+  const seq=epoch,turn=pending;busy=true;message='Enviando...';emit();
+  try{
+   const result=await bridge.request('text',{body:{...turn},idempotencyKey:turn.idempotency_key});
+   if(seq!==epoch)return false;
+   if(!result?.ok){
+    if(result?.status===401){bridge.close();bridge=null;reset();phase='SIGNED_OUT';message='Entre novamente para continuar.';return false}
+    if(result?.status===403){binding=null;pending=null;phase='CONSENT_REQUIRED';message='O consentimento precisa ser conferido novamente.';return false}
+    throw Error('TRIX_SEND_REJECTED');
+   }
+   const body=result.body;
+   if(body?.schema_version==='native.text.turn.response.v1'&&
+      body.response_class==='NONCLINICAL'&&typeof body.text==='string'&&body.text.trim()&&
+      body.interaction_id===turn.interaction_id&&['processed','replayed'].includes(body.status)){
+    history.push({role:'user',text:turn.text},{role:'assistant',text:body.text});
+    pending=null;message='';return true;
+   }
+   // Receipts and clinical material are never rendered as an assistant reply.
+   throw Error('TRIX_RESPONSE_NOT_DISPLAYABLE');
+  }catch{
+   if(seq===epoch)message='Não foi possível confirmar a resposta. Tente novamente com a mesma mensagem.';
+   return false;
+  }finally{if(seq===epoch){busy=false;emit()}}
+ };
+ const logout=async()=>{
+  const current=bridge;const seq=++epoch;bridge=null;reset();busy=false;
+  phase=configured?'SIGNED_OUT':'UNCONFIGURED';message='';emit();
+  if(!current)return true;
+  try{
+   const result=await current.logout();
+   if(result?.revocationConfirmed!==true){if(seq===epoch){message='Acesso local encerrado. A saída no servidor não foi confirmada.';emit()}return false}
+   return true;
+  }catch{if(seq===epoch){message='Acesso local encerrado. A saída no servidor não foi confirmada.';emit()}return false}
+  finally{current.close()}
+ };
+ emit();
+ return Object.freeze({login,acceptConsent,send,logout});
+}
