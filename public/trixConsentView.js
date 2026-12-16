@@ -15,11 +15,14 @@ export function createTrixConsentView($w,{prepareNotice}={}){
   if(typeof e[id].onClick!=='function')throw Error('TRIX_CONSENT_ELEMENT_UNSUPPORTED:'+id);
  }
  let notice=null,pending=null,epoch=0;
- const display=async(ids,yes)=>{
+ let visibility=Promise.resolve();
+ const display=(ids,yes)=>{
+  const task=visibility.catch(()=>{}).then(async()=>{
   for(const id of ids){
    if(yes){await e[id].expand();await e[id].show()}
    else{await e[id].hide();await e[id].collapse()}
   }
+  });visibility=task;return task;
  };
  const promptIds=ids.slice(2);
  const finish=value=>{
