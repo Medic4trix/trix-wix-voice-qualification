@@ -7,7 +7,7 @@ export function bindTrixPage($w,{
  const ids=['inputTrixCpf','inputTrixPassword','txtTrixStatus','btnTrixLogin',
   'btnTrixCadastro','btnTrixLogout','btnTrixVoice','btnTrixSend','btnTrixEnd',
   'btnTrixConsent','checkTrixConsent','inputTrixMessage','txtTrixConversation',
-  'txtTrixAccess','txtTrixBalance','btnTrixWithdrawConsent'];
+  'txtTrixAccess','txtTrixBalance','btnTrixWithdrawConsent','btnTrixAccess','btnTrixBalance'];
  const elements={};
  for(const id of ids){
   try{
@@ -63,6 +63,8 @@ export function bindTrixPage($w,{
   enabled('btnTrixLogout',!entry);enabled('btnTrixEnd',ready);
   enabled('btnTrixVoice',false);
   enabled('btnTrixSend',ready&&!value.busy&&!!elements.inputTrixMessage&&!!elements.txtTrixConversation);
+  enabled('btnTrixAccess',!entry&&!value.busy&&!value.accessLoading);
+  enabled('btnTrixBalance',!entry&&!value.busy&&!value.accessLoading);
   cpf.readOnly=value.busy;password.readOnly=value.busy;
   if(elements.inputTrixMessage)elements.inputTrixMessage.readOnly=value.busy||value.pending;
   if(elements.btnTrixConsent)elements.btnTrixConsent.label='Aceitar e continuar';
@@ -72,8 +74,21 @@ export function bindTrixPage($w,{
   text('txtTrixStatus',value.message||(value.phase==='UNCONFIGURED'?
    'A conversa ainda está em preparação.':entry?'Entre para acessar sua conversa.':
    consent?'Leia as informações de consentimento para continuar.':'Sessão pronta para mensagens.'));
-  text('txtTrixAccess',ready?'Sessão autorizada pelo servidor.':'Acesso à conversa ainda não liberado.');
-  text('txtTrixBalance','Saldo ainda não consultado.');
+  const consulted=value.accessStatus==='CONFIRMED'&&value.access;
+  text('txtTrixAccess',value.accessLoading?'Consultando situação...':consulted?
+   'Plano informado pelo servidor: '+(value.access.plan==='PREMIUM'?'Premium.':'Básico.'):
+   value.accessStatus==='UNAVAILABLE'?'Não foi possível consultar a situação.':'Situação comercial ainda não consultada.');
+  let balanceText='Saldo ainda não consultado.';
+  if(value.accessLoading)balanceText='Consultando saldo...';
+  else if(value.accessStatus==='UNAVAILABLE')balanceText='Não foi possível consultar o saldo.';
+  else if(consulted){
+   if(!value.access.balanceAvailable)balanceText='Saldo indisponível.';
+   else{
+    const [whole,fraction]=value.access.balanceAmount.split('.');
+    balanceText='Saldo: R$ '+whole+','+fraction.replace(/0+$/,'').padEnd(2,'0');
+   }
+  }
+  text('txtTrixBalance',balanceText);
   // Plain text only: never place conversation material into raw HTML.
   text('txtTrixConversation',value.history.map(item=>(item.role==='user'?'Você: ':'Dr. TRIX: ')+item.text).join('\n\n'));
   consentButton();
@@ -116,6 +131,9 @@ export function bindTrixPage($w,{
    // A failed or dismissed confirmation never requests withdrawal.
   }finally{confirmingWithdrawal=false}
  });
+ for(const id of ['btnTrixAccess','btnTrixBalance']){
+  if(elements[id])elements[id].onClick(async()=>{await controller.refreshAccess()});
+ }
  // No handlers or links added to existing plan/signup navigation.
  return controller;
 }
