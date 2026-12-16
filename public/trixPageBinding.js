@@ -1,13 +1,13 @@
 /* Velo view binding. Controller supplied by page import; no network/storage here. */
 export function bindTrixPage($w,{
  createController,configured=false,createBridge,randomId,
- isCurrentNoticePresented=()=>false,
+ isCurrentNoticePresented=()=>false,confirmConsentWithdrawal=async()=>false,
 }={}){
  if(typeof createController!=='function')throw Error('TRIX_CONTROLLER_REQUIRED');
  const ids=['inputTrixCpf','inputTrixPassword','txtTrixStatus','btnTrixLogin',
   'btnTrixCadastro','btnTrixLogout','btnTrixVoice','btnTrixSend','btnTrixEnd',
   'btnTrixConsent','checkTrixConsent','inputTrixMessage','txtTrixConversation',
-  'txtTrixAccess','txtTrixBalance'];
+  'txtTrixAccess','txtTrixBalance','btnTrixWithdrawConsent'];
  const elements={};
  for(const id of ids){
   try{
@@ -52,6 +52,9 @@ export function bindTrixPage($w,{
   previousPhase=value.phase;
   for(const id of ['inputTrixCpf','inputTrixPassword','btnTrixLogin','btnTrixCadastro'])visible(id,entry);
   visible('btnTrixLogout',!entry);
+  visible('btnTrixWithdrawConsent',ready||value.withdrawalStatus==='PENDING');
+  enabled('btnTrixWithdrawConsent',ready&&value.withdrawalStatus==='NONE');
+  if(elements.btnTrixWithdrawConsent)elements.btnTrixWithdrawConsent.label='Retirar consentimento';
   visible('btnTrixConsent',consent);visible('checkTrixConsent',consent);
   visible('inputTrixMessage',ready);visible('txtTrixConversation',ready);
   visible('btnTrixSend',ready);visible('btnTrixEnd',ready);visible('btnTrixVoice',ready);
@@ -98,6 +101,18 @@ export function bindTrixPage($w,{
   if(!elements.inputTrixMessage||!elements.txtTrixConversation)return;
   const success=await controller.send(elements.inputTrixMessage.value);
   if(success)elements.inputTrixMessage.value='';
+ });
+ let confirmingWithdrawal=false;
+ if(elements.btnTrixWithdrawConsent)elements.btnTrixWithdrawConsent.onClick(async()=>{
+  if(confirmingWithdrawal||state?.phase!=='READY')return;
+  const before=state;confirmingWithdrawal=true;
+  try{
+   const confirmed=await confirmConsentWithdrawal();
+   if(confirmed!==true||state!==before)return;
+   await controller.withdrawConsent({confirmed:true});
+  }catch{
+   // A failed or dismissed confirmation never requests withdrawal.
+  }finally{confirmingWithdrawal=false}
  });
  // No handlers or links added to existing plan/signup navigation.
  return controller;
