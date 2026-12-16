@@ -5,13 +5,15 @@ export function createTrixPageController({configured=false,createBridge,render,r
  if(configured!==false&&configured!==true)throw Error('TRIX_CONFIGURATION_INVALID');
  if(configured&&(typeof createBridge!=='function'||typeof randomId!=='function'))
   throw Error('TRIX_CONFIGURATION_INVALID');
+ let access=null,accessStatus='NOT_QUERIED',accessLoading=false;
  let bridge=null,binding=null,pending=null,history=[],revision=0,epoch=0,busy=false;
  let phase=configured?'SIGNED_OUT':'UNCONFIGURED',message='',withdrawalStatus='NONE';
  const emit=()=>render(Object.freeze({
   phase,busy,message,pending:pending!==null,voiceEnabled:false,withdrawalStatus,
+  access,accessStatus,accessLoading,
   history:Object.freeze(history.map(item=>Object.freeze({...item}))),
  }));
- const reset=()=>{binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE';try{Promise.resolve(clearConsentNotice()).catch(()=>{})}catch{}};
+ const reset=()=>{access=null;accessStatus='NOT_QUERIED';accessLoading=false;binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE';try{Promise.resolve(clearConsentNotice()).catch(()=>{})}catch{}};
  const readyBinding=async()=>{
   const result=await bridge.request('bootstrap');
   if(!result?.ok)throw Error('TRIX_BOOTSTRAP_REJECTED');
@@ -134,6 +136,32 @@ export function createTrixPageController({configured=false,createBridge,render,r
    return false;
   }finally{if(seq===epoch){busy=false;emit()}}
  };
+ const refreshAccess=async()=>{
+  if(!bridge||accessLoading||busy||['SIGNED_OUT','UNCONFIGURED'].includes(phase))return false;
+  const current=bridge,seq=epoch;access=null;accessStatus='LOADING';accessLoading=true;emit();
+  try{
+   const result=await current.readAccess();
+   if(seq!==epoch||bridge!==current)return false;
+   if(result?.status===401){
+    ++epoch;bridge=null;reset();busy=false;phase='SIGNED_OUT';current.close();
+    message='Seu acesso foi encerrado. Entre novamente.';emit();return false;
+   }
+   const body=result?.body,commercial=body?.commercial,balance=body?.balance;
+   if(!result?.ok||body?.schema_version!=='independent.access.read.v1'||
+      !['BASIC','PREMIUM'].includes(commercial?.plan)||typeof commercial.premium_eligible!=='boolean'||
+      (commercial.plan==='PREMIUM')!==commercial.premium_eligible||
+      balance?.currency!=='BRL'||!['AVAILABLE','UNAVAILABLE'].includes(balance.status)||
+      (balance.status==='UNAVAILABLE'?balance.amount!==null:
+       typeof balance.amount!=='string'||!/^(0|[1-9][0-9]{0,11})\.[0-9]{8}$/.test(balance.amount)))
+    throw Error('TRIX_ACCESS_READ_UNCONFIRMED');
+   access=Object.freeze({plan:commercial.plan,premiumEligible:commercial.premium_eligible,
+    balanceAvailable:balance.status==='AVAILABLE',balanceAmount:balance.amount});
+   accessStatus='CONFIRMED';return true;
+  }catch{
+   if(seq===epoch&&bridge===current){access=null;accessStatus='UNAVAILABLE'}
+   return false;
+  }finally{if(seq===epoch&&bridge===current){accessLoading=false;emit()}}
+ };
  let checkingAccess=false;
  const checkAccess=async()=>{
   if(checkingAccess||!bridge||!['READY','CONSENT_REQUIRED'].includes(phase))return false;
@@ -167,5 +195,5 @@ export function createTrixPageController({configured=false,createBridge,render,r
   finally{current.close()}
  };
  emit();
- return Object.freeze({login,acceptConsent,withdrawConsent,send,checkAccess,logout});
+ return Object.freeze({login,acceptConsent,withdrawConsent,send,refreshAccess,checkAccess,logout});
 }
