@@ -134,6 +134,27 @@ export function createTrixPageController({configured=false,createBridge,render,r
    return false;
   }finally{if(seq===epoch){busy=false;emit()}}
  };
+ let checkingAccess=false;
+ const checkAccess=async()=>{
+  if(checkingAccess||!bridge||!['READY','CONSENT_REQUIRED'].includes(phase))return false;
+  const current=bridge,seq=epoch;checkingAccess=true;
+  let confirmed=false,rejected=false;
+  try{
+   const result=await current.checkSession();
+   if(seq!==epoch||bridge!==current)return false;
+   confirmed=result?.authenticated===true;
+   rejected=result?.authenticated===false;
+   if(confirmed)return true;
+  }catch{
+   if(seq!==epoch||bridge!==current)return false;
+  }finally{checkingAccess=false}
+  if(seq!==epoch||bridge!==current)return false;
+  ++epoch;bridge=null;reset();busy=false;phase='SIGNED_OUT';
+  current.close();
+  message=rejected?'Seu acesso foi encerrado. Entre novamente.':
+   'Não foi possível confirmar seu acesso. Entre novamente para continuar.';
+  emit();return false;
+ };
  const logout=async()=>{
   const current=bridge;const seq=++epoch;bridge=null;reset();busy=false;
   phase=configured?'SIGNED_OUT':'UNCONFIGURED';message='';emit();
@@ -146,5 +167,5 @@ export function createTrixPageController({configured=false,createBridge,render,r
   finally{current.close()}
  };
  emit();
- return Object.freeze({login,acceptConsent,withdrawConsent,send,logout});
+ return Object.freeze({login,acceptConsent,withdrawConsent,send,checkAccess,logout});
 }
