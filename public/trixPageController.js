@@ -1,5 +1,6 @@
 /* Page state only. No fetch, storage, credentials in view state, or voice activation. */
-export function createTrixPageController({configured=false,createBridge,render,randomId}={}) {
+export function createTrixPageController({configured=false,createBridge,render,randomId,onConsentNotice=async()=>{},clearConsentNotice=()=>{}}={}) {
+ if(typeof onConsentNotice!=='function'||typeof clearConsentNotice!=='function')throw Error('TRIX_NOTICE_CALLBACK_REQUIRED');
  if(typeof render!=='function')throw Error('TRIX_VIEW_REQUIRED');
  if(configured!==false&&configured!==true)throw Error('TRIX_CONFIGURATION_INVALID');
  if(configured&&(typeof createBridge!=='function'||typeof randomId!=='function'))
@@ -10,7 +11,7 @@ export function createTrixPageController({configured=false,createBridge,render,r
   phase,busy,message,pending:pending!==null,voiceEnabled:false,withdrawalStatus,
   history:Object.freeze(history.map(item=>Object.freeze({...item}))),
  }));
- const reset=()=>{binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE'};
+ const reset=()=>{binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE';try{Promise.resolve(clearConsentNotice()).catch(()=>{})}catch{}};
  const readyBinding=async()=>{
   const result=await bridge.request('bootstrap');
   if(!result?.ok)throw Error('TRIX_BOOTSTRAP_REJECTED');
@@ -36,6 +37,8 @@ export function createTrixPageController({configured=false,createBridge,render,r
    const consent=result?.body?.current;
    if(!result?.ok||!['ACCEPTED','WITHDRAWN','NOT_ACCEPTED','NOT_CURRENT'].includes(consent?.status)||
       !Number.isInteger(consent.revision)||consent.revision<0)throw Error('TRIX_CONSENT_REJECTED');
+   await onConsentNotice(result.body);
+   if(seq!==epoch)return false;
    revision=consent.revision;
    if(consent.status==='ACCEPTED'){
     const resolved=await readyBinding();
@@ -60,6 +63,8 @@ export function createTrixPageController({configured=false,createBridge,render,r
    if(seq!==epoch)return false;
    if(!read?.ok||read.body?.current?.status!=='ACCEPTED'||read.body.current.revision!==revision)
     throw Error('TRIX_CONSENT_REJECTED');
+   await onConsentNotice(read.body);
+   if(seq!==epoch)return false;
    const resolved=await readyBinding();
    if(seq!==epoch)return false;
    binding=resolved;phase='READY';message='';return true;
