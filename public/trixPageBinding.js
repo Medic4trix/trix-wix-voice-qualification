@@ -1,6 +1,6 @@
 /* Velo view binding. Controller supplied by page import; no network/storage here. */
 export function bindTrixPage($w,{
- createController,configured=false,createBridge,randomId,
+ createController,configured=false,createBridge,randomId,consentView,
  isCurrentNoticePresented=()=>false,confirmConsentWithdrawal=async()=>false,
 }={}){
  if(typeof createController!=='function')throw Error('TRIX_CONTROLLER_REQUIRED');
@@ -41,7 +41,7 @@ export function bindTrixPage($w,{
   if(yes)element.enable();else element.disable();
  };
  const text=(id,value)=>{if(elements[id])elements[id].text=value};
- const noticeReady=()=>isCurrentNoticePresented()===true;
+ const noticeReady=()=>consentView?consentView.isCurrentNoticePresented()===true:isCurrentNoticePresented()===true;
  const consentButton=()=>enabled('btnTrixConsent',
   state?.phase==='CONSENT_REQUIRED'&&!state.busy&&elements.checkTrixConsent?.checked===true&&noticeReady());
  const render=value=>{
@@ -78,7 +78,9 @@ export function bindTrixPage($w,{
   text('txtTrixConversation',value.history.map(item=>(item.role==='user'?'Você: ':'Dr. TRIX: ')+item.text).join('\n\n'));
   consentButton();
  };
- const controller=createController({configured,createBridge,randomId,render});
+ const controller=createController({configured,createBridge,randomId,render,
+  ...(consentView?{onConsentNotice:consentView.present,clearConsentNotice:consentView.reset}:{}),
+ });
  elements.btnTrixLogin.onClick(async()=>{
   const credentials={cpf:cpf.value,password:password.value};
   password.value='';
@@ -107,7 +109,7 @@ export function bindTrixPage($w,{
   if(confirmingWithdrawal||state?.phase!=='READY')return;
   const before=state;confirmingWithdrawal=true;
   try{
-   const confirmed=await confirmConsentWithdrawal();
+   const confirmed=await (consentView?consentView.confirmConsentWithdrawal():confirmConsentWithdrawal());
    if(confirmed!==true||state!==before)return;
    await controller.withdrawConsent({confirmed:true});
   }catch{
