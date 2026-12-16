@@ -5,12 +5,12 @@ export function createTrixPageController({configured=false,createBridge,render,r
  if(configured&&(typeof createBridge!=='function'||typeof randomId!=='function'))
   throw Error('TRIX_CONFIGURATION_INVALID');
  let bridge=null,binding=null,pending=null,history=[],revision=0,epoch=0,busy=false;
- let phase=configured?'SIGNED_OUT':'UNCONFIGURED',message='';
+ let phase=configured?'SIGNED_OUT':'UNCONFIGURED',message='',withdrawalStatus='NONE';
  const emit=()=>render(Object.freeze({
-  phase,busy,message,pending:pending!==null,voiceEnabled:false,
+  phase,busy,message,pending:pending!==null,voiceEnabled:false,withdrawalStatus,
   history:Object.freeze(history.map(item=>Object.freeze({...item}))),
  }));
- const reset=()=>{binding=null;pending=null;history=[];revision=0};
+ const reset=()=>{binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE'};
  const readyBinding=async()=>{
   const result=await bridge.request('bootstrap');
   if(!result?.ok)throw Error('TRIX_BOOTSTRAP_REJECTED');
@@ -99,6 +99,36 @@ export function createTrixPageController({configured=false,createBridge,render,r
    return false;
   }finally{if(seq===epoch){busy=false;emit()}}
  };
+ const withdrawConsent=async({confirmed=false}={})=>{
+  if(confirmed!==true||!bridge||revision<1||
+     !['READY','CONSENT_REQUIRED'].includes(phase)||(busy&&phase!=='READY'))return false;
+  const current=bridge,targetRevision=revision,seq=++epoch;
+  // Stop display/delivery locally before waiting for the server transition.
+  binding=null;pending=null;phase='CONSENT_UNCONFIRMED';
+  withdrawalStatus='PENDING';busy=true;message='Solicitando retirada do consentimento...';emit();
+  try{
+   const result=await current.request('consentWrite',{
+    body:{action:'WITHDRAW',expected_revision:targetRevision},
+   });
+   if(seq!==epoch)return false;
+   if(!result?.ok||result.body?.schema_version!=='native.conversation.consent.v1'||
+      result.body.status!=='WITHDRAWN'||result.body.revision!==targetRevision+1)
+    throw Error('TRIX_WITHDRAWAL_UNCONFIRMED');
+   const read=await current.request('consentRead');
+   if(seq!==epoch)return false;
+   if(!read?.ok||read.body?.schema_version!=='native.conversation.consent.read.v1'||
+      read.body.current?.status!=='WITHDRAWN'||read.body.current.revision!==result.body.revision||
+      read.body.current.active!==false)throw Error('TRIX_WITHDRAWAL_UNCONFIRMED');
+   revision=result.body.revision;phase='CONSENT_WITHDRAWN';withdrawalStatus='CONFIRMED';
+   message='Consentimento retirado. Novas mensagens estão bloqueadas.';return true;
+  }catch{
+   if(seq===epoch){
+    phase='CONSENT_UNCONFIRMED';withdrawalStatus='UNCONFIRMED';
+    message='Novas mensagens foram bloqueadas nesta página. A retirada no servidor ainda não foi confirmada.';
+   }
+   return false;
+  }finally{if(seq===epoch){busy=false;emit()}}
+ };
  const logout=async()=>{
   const current=bridge;const seq=++epoch;bridge=null;reset();busy=false;
   phase=configured?'SIGNED_OUT':'UNCONFIGURED';message='';emit();
@@ -111,5 +141,5 @@ export function createTrixPageController({configured=false,createBridge,render,r
   finally{current.close()}
  };
  emit();
- return Object.freeze({login,acceptConsent,send,logout});
+ return Object.freeze({login,acceptConsent,withdrawConsent,send,logout});
 }
