@@ -10,11 +10,11 @@ class Element{
  onClick(fn){this.events.click=fn} onChange(fn){this.events.change=fn}
  onCustomValidation(fn){this.validate=fn} resetValidityIndication(){}
 }
-function setup({configured=true,accepted=true,missing=[],reviewed=false,missingAsObject=false}={}){
+function setup({configured=true,accepted=true,missing=[],reviewed=false,missingAsObject=false,confirm=async()=>false}={}){
  const elements={};for(const id of [
   'inputTrixCpf','inputTrixPassword','txtTrixStatus','btnTrixLogin','btnTrixCadastro',
   'btnTrixLogout','btnTrixVoice','btnTrixSend','btnTrixEnd','btnTrixConsent',
-  'checkTrixConsent','inputTrixMessage','txtTrixConversation','txtTrixAccess','txtTrixBalance','btnTrixPlans',
+  'btnTrixWithdrawConsent','checkTrixConsent','inputTrixMessage','txtTrixConversation','txtTrixAccess','txtTrixBalance','btnTrixPlans',
  ])if(!missing.includes(id)){elements[id]=new Element();elements[id].id=id}
  elements.btnTrixPlans.link='/existing-plans';
  elements.btnTrixCadastro.link='/existing-signup';
@@ -34,7 +34,7 @@ function setup({configured=true,accepted=true,missing=[],reviewed=false,missingA
  const controller=bindTrixPage(selector=>{const value=elements[selector.slice(1)];if(!value){if(missingAsObject)return {};throw Error('missing')}return value},{
   createController:createTrixPageController,configured,
   createBridge:()=>{calls.push(['create']);return bridge},
-  randomId:()=>String(++id),isCurrentNoticePresented:()=>reviewed,
+  randomId:()=>String(++id),isCurrentNoticePresented:()=>reviewed,confirmConsentWithdrawal:confirm,
  });
  const login=async()=>{
   elements.inputTrixCpf.value='52998224725';
@@ -103,4 +103,30 @@ test('missing optional Wix selection object does not receive element methods',as
 });
 test('missing required selection object reports exact ID',()=>{
  assert.throws(()=>setup({missing:['btnTrixLogin'],missingAsObject:true}),/TRIX_ELEMENT_REQUIRED:btnTrixLogin/);
+});
+
+test('withdrawal button is hidden before login and default confirmation sends nothing',async()=>{
+ const s=setup();assert.equal(s.elements.btnTrixWithdrawConsent.collapsed,true);
+ await s.login();assert.equal(s.elements.btnTrixWithdrawConsent.collapsed,false);
+ await s.elements.btnTrixWithdrawConsent.events.click();
+ assert.equal(s.calls.some(c=>c[0]==='consentWrite'),false);
+});
+test('confirmed withdrawal uses controller and leaves unconfirmed server response blocked',async()=>{
+ const s=setup({confirm:async()=>true});await s.login();
+ await s.elements.btnTrixWithdrawConsent.events.click();
+ assert.deepEqual(s.calls.find(c=>c[0]==='consentWrite')[1],{body:{action:'WITHDRAW',expected_revision:1}});
+ assert.equal(s.elements.btnTrixSend.enabled,false);
+ assert.match(s.elements.txtTrixStatus.text,/ainda não foi confirmada/);
+});
+test('logout during confirmation prevents stale withdrawal request',async()=>{
+ let release;const s=setup({confirm:()=>new Promise(resolve=>{release=resolve})});
+ await s.login();const pending=s.elements.btnTrixWithdrawConsent.events.click();
+ await s.elements.btnTrixLogout.events.click();release(true);await pending;
+ assert.equal(s.calls.some(c=>c[0]==='consentWrite'),false);
+});
+test('duplicate click while confirmation is open creates one confirmation',async()=>{
+ let release,count=0;const s=setup({confirm:()=>{count++;return new Promise(resolve=>{release=resolve})}});
+ await s.login();const pending=s.elements.btnTrixWithdrawConsent.events.click();
+ await s.elements.btnTrixWithdrawConsent.events.click();assert.equal(count,1);
+ release(false);await pending;assert.equal(s.calls.some(c=>c[0]==='consentWrite'),false);
 });
