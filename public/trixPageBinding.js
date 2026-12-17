@@ -88,6 +88,13 @@ export function bindTrixPage($w,{
     balanceText='Saldo: R$ '+whole+','+fraction.replace(/0+$/,'').padEnd(2,'0');
    }
   }
+  if(consulted&&value.access.funds){
+   const f=value.access.funds;
+   const money=v=>{const [whole,fraction]=v.split('.');return 'R$ '+whole+','+fraction.replace(/0+$/,'').padEnd(2,'0')};
+   balanceText=f.status==='UNAVAILABLE'?'Saldo indisponível.':
+    'Disponível: '+money(f.availableAmount)+'\nReservado: '+money(f.reservedAmount)+'\nTotal: '+money(f.totalAmount)+
+    (f.frozen?'\nSaldo bloqueado para revisão de reembolso.':'');
+  }
   text('txtTrixBalance',balanceText);
   // Plain text only: never place conversation material into raw HTML.
   text('txtTrixConversation',value.history.map(item=>(item.role==='user'?'Você: ':'Dr. TRIX: ')+item.text).join('\n\n'));

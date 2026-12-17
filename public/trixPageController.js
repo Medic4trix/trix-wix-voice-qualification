@@ -154,7 +154,26 @@ export function createTrixPageController({configured=false,createBridge,render,r
       (balance.status==='UNAVAILABLE'?balance.amount!==null:
        typeof balance.amount!=='string'||!/^(0|[1-9][0-9]{0,11})\.[0-9]{8}$/.test(balance.amount)))
     throw Error('TRIX_ACCESS_READ_UNCONFIRMED');
-   access=Object.freeze({plan:commercial.plan,premiumEligible:commercial.premium_eligible,
+   let funds=null;
+   if(body.funds!==undefined){
+    const f=body.funds;
+    const exact=v=>typeof v==='string'&&/^(0|[1-9][0-9]{0,11})\.[0-9]{8}$/.test(v);
+    const units=v=>BigInt(v.replace('.',''));
+    if(!f||f.currency!=='BRL'||f.status!==balance.status)throw Error('TRIX_FUNDS_UNCONFIRMED');
+    if(f.status==='UNAVAILABLE'){
+     if([f.total_amount,f.reserved_amount,f.available_amount,f.frozen].some(v=>v!==null))
+      throw Error('TRIX_FUNDS_UNCONFIRMED');
+    }else{
+     if(![f.total_amount,f.reserved_amount,f.available_amount].every(exact)||
+        typeof f.frozen!=='boolean'||f.total_amount!==balance.amount)
+      throw Error('TRIX_FUNDS_UNCONFIRMED');
+     const total=units(f.total_amount),reserved=units(f.reserved_amount),available=units(f.available_amount);
+     if(reserved>total||available!==(f.frozen?0n:total-reserved))throw Error('TRIX_FUNDS_UNCONFIRMED');
+    }
+    funds=Object.freeze({status:f.status,totalAmount:f.total_amount,reservedAmount:f.reserved_amount,
+     availableAmount:f.available_amount,frozen:f.frozen});
+   }
+   access=Object.freeze({funds,plan:commercial.plan,premiumEligible:commercial.premium_eligible,
     balanceAvailable:balance.status==='AVAILABLE',balanceAmount:balance.amount});
    accessStatus='CONFIRMED';return true;
   }catch{
