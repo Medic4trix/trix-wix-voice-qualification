@@ -118,3 +118,41 @@ test('unconfigured page disables access and balance buttons',()=>{
  const s=binding(async()=>response(),false);
  assert.equal(s.e.btnTrixAccess.enabled,false);assert.equal(s.e.btnTrixBalance.enabled,false);
 });
+
+function fundsResponse({total='40.00000000',reserved='7.00000000',available='33.00000000',frozen=false}={}){
+ const r=response(total);r.body.funds={currency:'BRL',status:total===null?'UNAVAILABLE':'AVAILABLE',
+ total_amount:total,reserved_amount:reserved,available_amount:available,frozen};return r;
+}
+test('funds display preserves reserved and available precision',async()=>{
+ const r=fundsResponse({total:'39.99999999',available:'32.99999999'});
+ const s=binding(async()=>r);await s.controller.login(credentials);await s.controller.refreshAccess();
+ assert.equal(s.e.txtTrixBalance.text,'Disponível: R$ 32,99999999\nReservado: R$ 7,00\nTotal: R$ 39,99999999');
+});
+test('refund freeze displays zero available and the server freeze',async()=>{
+ const s=binding(async()=>fundsResponse({available:'0.00000000',frozen:true}));
+ await s.controller.login(credentials);await s.controller.refreshAccess();
+ assert.match(s.e.txtTrixBalance.text,/Disponível: R\$ 0,00/);
+ assert.match(s.e.txtTrixBalance.text,/bloqueado para revisão de reembolso/);
+});
+test('unavailable funds never fabricate zero',async()=>{
+ const s=page(async()=>fundsResponse({total:null,reserved:null,available:null,frozen:null}));
+ await s.controller.login(credentials);assert.equal(await s.controller.refreshAccess(),true);
+ assert.equal(s.last.access.funds.availableAmount,null);
+});
+test('inconsistent funds fail closed',async()=>{
+ for(const change of [
+ {available_amount:'34.00000000'},{reserved_amount:'41.00000000'},
+ {total_amount:'41.00000000'},{available_amount:33},{frozen:'false'},
+ {currency:'USD'},{status:'UNAVAILABLE'},{available_amount:'33.000'},
+ {available_amount:'33.00000001'},{frozen:true},
+ ]){
+ const r=fundsResponse();Object.assign(r.body.funds,change);
+ const s=page(async()=>r);await s.controller.login(credentials);
+ assert.equal(await s.controller.refreshAccess(),false);assert.equal(s.last.access,null);
+ }
+});
+test('funds remain read only and cannot grant consent',async()=>{
+ const s=page(async()=>fundsResponse(),false);await s.controller.login(credentials);
+ assert.equal(await s.controller.refreshAccess(),true);assert.equal(s.last.phase,'CONSENT_REQUIRED');
+ assert.equal(Object.isFrozen(s.last.access.funds),true);assert.equal(s.calls.includes('bootstrap'),false);
+});
