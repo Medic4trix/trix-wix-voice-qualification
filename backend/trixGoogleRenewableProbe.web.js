@@ -2,13 +2,12 @@ import { Permissions, webMethod } from 'wix-web-module';
 import { fetch } from 'wix-fetch';
 import { secrets } from 'wix-secrets-backend.v2';
 import { elevate } from 'wix-auth';
-import { GoogleAuth } from 'google-auth-library';
+import { JWT } from 'google-auth-library';
 
 const PROJECT = 'aerial-valor-456218-n9';
 const ACCOUNT = 'trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com';
 const KEY_ID = 'aaa719402f55ab8042062c37c6006284ad2a10c5';
 const ORIGIN = 'https://trix-api-staging-szj4l7qc5q-rj.a.run.app';
-const SECRET_NAME = 'TRIX_GOOGLE_STAGING_CREDENTIALS';
 const readSecret = elevate(secrets.getSecretValue);
 
 export const probeRenewableGoogleStaging = webMethod(
@@ -16,11 +15,9 @@ export const probeRenewableGoogleStaging = webMethod(
   async () => {
     let stage = 'READ_SECRET';
     try {
-      const stored = await readSecret(SECRET_NAME);
+      const stored = await readSecret('TRIX_GOOGLE_STAGING_CREDENTIALS');
       const raw = typeof stored === 'string' ? stored : stored?.value;
-      if (typeof raw !== 'string') {
-        return { status: 'CREDENTIAL_NOT_CONFIGURED' };
-      }
+      if (typeof raw !== 'string') return { status: 'CREDENTIAL_NOT_CONFIGURED' };
 
       stage = 'VALIDATE_CREDENTIAL';
       const credential = JSON.parse(raw);
@@ -32,35 +29,23 @@ export const probeRenewableGoogleStaging = webMethod(
         credential.token_uri !== 'https://oauth2.googleapis.com/token' ||
         typeof credential.private_key !== 'string' ||
         !credential.private_key.startsWith('-----BEGIN PRIVATE KEY-----')
-      ) {
-        return { status: 'CREDENTIAL_SCOPE_REJECTED' };
-      }
+      ) return { status: 'CREDENTIAL_SCOPE_REJECTED' };
 
       const rounds = [];
       for (let round = 1; round <= 2; round++) {
-        stage = 'GOOGLE_AUTH_ROUND_' + round;
-        const auth = new GoogleAuth({
-          projectId: PROJECT,
-          credentials: {
-            type: 'service_account',
-            project_id: PROJECT,
-            client_email: ACCOUNT,
-            private_key_id: KEY_ID,
-            private_key: credential.private_key
-          }
+        stage = 'CREATE_JWT_CLIENT_' + round;
+        const client = new JWT({
+          email: ACCOUNT,
+          key: credential.private_key,
+          keyId: KEY_ID
         });
-        const client = await auth.getIdTokenClient(ORIGIN);
-        const headers = await client.getRequestHeaders();
-        const bearer = typeof headers?.get === 'function'
-          ? headers.get('authorization')
-          : headers?.Authorization || headers?.authorization;
 
+        stage = 'FETCH_ID_TOKEN_' + round;
+        const token = await client.fetchIdToken(ORIGIN);
         if (
-          typeof bearer !== 'string' ||
-          !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(bearer)
-        ) {
-          return { status: 'GOOGLE_TOKEN_NOT_CONFIRMED', stage };
-        }
+          typeof token !== 'string' ||
+          !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)
+        ) return { status: 'GOOGLE_TOKEN_NOT_CONFIRMED', stage };
 
         const statuses = [];
         for (const path of ['/health', '/ready']) {
@@ -71,37 +56,49 @@ export const probeRenewableGoogleStaging = webMethod(
             redirect: 'error',
             headers: {
               'Cache-Control': 'no-store',
-              'X-Serverless-Authorization': bearer
+              'X-Serverless-Authorization': 'Bearer ' + token
             }
           });
           if (response.url !== url || !Number.isInteger(response.status)) {
             return { status: 'RESPONSE_NOT_CONFIRMED', stage };
           }
-          statuses.push(response.status);
           if (response.status !== 200) {
-            return {
-              status: 'HTTP_NOT_CONFIRMED',
-              stage,
-              http_status: response.status
-            };
+            return { status: 'HTTP_NOT_CONFIRMED', stage, http_status: response.status };
           }
+          statuses.push(response.status);
         }
-        rounds.push({
-          round,
-          health_http: statuses[0],
-          ready_http: statuses[1]
-        });
+        rounds.push({ round, health_http: statuses[0], ready_http: statuses[1] });
       }
 
       return {
         status: 'PASS',
-        execution: 'WIX_BACKEND',
-        token_source: 'GOOGLE_AUTH_LIBRARY',
+        token_source: 'GOOGLE_AUTH_LIBRARY_JWT',
         independent_client_rounds: rounds,
         manual_token_required: false
       };
-    } catch {
-      return { status: 'BLOCKED', stage };
+    } catch (error) {
+      const allowedOAuth = [
+        'invalid_grant', 'invalid_client', 'invalid_scope',
+        'unauthorized_client', 'invalid_request'
+      ];
+      const oauth = error?.response?.data?.error;
+      const code = typeof error?.code === 'string' &&
+        /^[A-Z0-9_]{1,64}$/.test(error.code) ? error.code : null;
+      const http = error?.response?.status;
+      const message = typeof error?.message === 'string' ? error.message : '';
+      let diagnostic = 'UNCLASSIFIED';
+      if (/not a function|not a constructor/i.test(message)) diagnostic = 'LIBRARY_API_UNAVAILABLE';
+      else if (/crypto|sign|private key|PEM|decoder|openssl/i.test(message)) diagnostic = 'KEY_OR_CRYPTO_RUNTIME';
+      else if (/fetch|network|DNS|ECONN|ENOTFOUND|timeout/i.test(message)) diagnostic = 'NETWORK_REQUEST';
+
+      return {
+        status: 'BLOCKED',
+        stage,
+        diagnostic,
+        error_code: code,
+        google_http: Number.isInteger(http) ? http : null,
+        oauth_error: allowedOAuth.includes(oauth) ? oauth : null
+      };
     }
   }
 );
