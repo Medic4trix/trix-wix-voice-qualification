@@ -44,3 +44,30 @@ No publication was reported. Next: inspect current service invoker policy and se
 before preparing a dedicated, restricted caller and a short-lived credential for an administrative
 authenticated probe. No permanent service-account key or frontend Google credential is needed
 for that limited probe; long-term workload authentication remains a separate design task.
+
+## Authenticated probe preparation
+
+Operator created trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com and
+read back its single direct roles/run.invoker binding on trix-api-staging.
+No permanent keys or tokens were reported created in that step.
+
+The new backend/trixGoogleAuthenticatedProbe.web.js was created and executed in Wix.
+Operator result: TOKEN_NOT_CONFIGURED, authenticated=false.
+This observes missing-secret handling, not a successful secret read or Google authentication.
+
+qualification/prepare-google-wix-probe-token.ps1 prepares the next administrative test.
+It grants medicatrix2025@gmail.com only roles/iam.serviceAccountOpenIdTokenCreator
+on the dedicated account, under a unique 15-minute condition, calls generateIdToken
+with the fixed Cloud Run audience, verifies local /health and /ready HTTP 200, and copies
+only the resulting ID token to the local clipboard. It removes that exact conditional binding
+in finally, and reports a cleanup failure rather than claiming success.
+This script is prepared for Windows PowerShell; no Windows execution result yet.
+It does not create a service-account key or print token values.
+
+Create only the test-specific Wix secret TRIX_GOOGLE_STAGING_PROBE_TOKEN.
+Paste the clipboard value into its Value field, never into chat, code, parameters or logs.
+Run the admin-only authenticated probe without publishing.
+After qualification, remove this test secret and clear the clipboard; no cleanup is yet confirmed.
+The token expires independently; removing the minting permission does not invalidate an issued token.
+The dedicated service invoker binding remains until explicitly removed or reused under a reviewed design.
+This short-lived manual probe does not establish renewable production workload authentication.
