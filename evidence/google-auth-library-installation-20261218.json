@@ -1,0 +1,11 @@
+{
+  "source": "operator_Wix_Package_Manager_screenshot",
+  "package": "google-auth-library",
+  "version_displayed": "11.4.1",
+  "installation_displayed": "Installed",
+  "scope": "existing_Wix_site_editor",
+  "backend_import_and_constructor": "PENDING",
+  "persistent_service_account_key_creation": "NOT_PERFORMED",
+  "publication": "NOT_AUTHORIZED_BY_THIS_STEP",
+  "next_function": "checkGoogleAuthLibrary"
+}
