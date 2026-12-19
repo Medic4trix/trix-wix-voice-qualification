@@ -1,0 +1,17 @@
+{
+  "source": "operator_output_and_source_review",
+  "failed_commit": "eb8fb049fe2f739c8ae760bd9863b2c117500c6a",
+  "failure": "PowerShell parse error before script invocation",
+  "cloud_mutations_from_failed_invocation": 0,
+  "root_cause": "JavaScript replacement string expanded dollar-apostrophe sequences in PowerShell regex and duplicated the trailing source",
+  "repaired_script_commit": "d1929f3417bc9a95798d8e682c815510bd224a5e",
+  "repair": "Reconstruct from original working source using literal replacement callback",
+  "checks": {
+    "remote_readback_matches": true,
+    "unique_phase_markers": true,
+    "powershell_parser_available_in_executor": false
+  },
+  "required_operator_precondition": "Parse exact file with System.Management.Automation.Language.Parser; execute only when parser returns zero errors",
+  "token_status": "NOT_PREPARED",
+  "authenticated_wix_status": "PENDING"
+}
