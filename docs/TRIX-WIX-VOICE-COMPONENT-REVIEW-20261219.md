@@ -52,3 +52,65 @@ Obtain the complete HTML configured in the existing html1 component, without any
 values. Review postMessage directions/origin checks, microphone lifecycle, token requests,
 provider connection, interruption and actual links to the page/backend before proposing a change.
 Preserve the existing component and OPENAI_API_KEY during this read-only inventory.
+
+
+## Actual HTML supplied and source review completed
+
+Fabio supplied the complete current html1 HTML on 2026-12-19 and clarified that it
+was a microphone test widget. Visual design is deliberately deferred until the
+functional integration is complete. No request to generate a visual mockup yet.
+
+The supplied widget requests getUserMedia before requesting a client secret.
+It sends TRIX_REALTIME_REQUEST_CLIENT_SECRET to window.parent using wildcard
+targetOrigin. Its message listener accepts TRIX_REALTIME_CLIENT_SECRET without
+checking event.source, event.origin or a pending request correlation identifier.
+There is no credential wait timeout, cancellation generation, or guard against
+a delayed response after cancellation. Stop is only shown after channel open.
+cleanup closes the channel/peer and stops the current stream, but leaves the
+created audio element and its srcObject; connection/channel failure handlers do
+not consistently call cleanup. A successful channel open immediately sends
+response.create. This is source analysis, not an observed provider session.
+
+The installed page source was independently fetched again from the working
+branch: it has no html1.onMessage receiver and no realtime backend import.
+Other site/master-page wiring remains outside this inspection.
+
+## Existing Core and lifecycle artifacts checked
+
+Core main 491694a16ec8b0ca7563fe0e6ce013be7794e00c:
+- apps/api/independent_application.py explicitly excludes audio from its factory.
+  There is no admitted voice route in that composition.
+- config/model-gateway/trix-v1-realtime-mini-voice-prep.json records voice selection,
+  with provider-session/audio-egress authority false and transport unqualified.
+- packages/model_gateway/voice_bridge_synthetic_001.py requires canonical binding,
+  consent, cost bounds and approved-text binding; it is synthetic-only.
+- packages/runtime/native_voice_synthetic_integration_001.py delegates to existing
+  text admission and only prepares a synthetic spoken response from freshly
+  approved NONCLINICAL text. It neither generates audio nor authorizes a provider.
+  Historical Native names do not authorize restoring the abandoned Native app,
+  Cognito or Wix Members as TRIX identity.
+- Text-only commercial valuation does not qualify Realtime/audio billing.
+
+Wix repository historical v004-c9.html already contains local cancellation,
+late microphone release, pagehide/background handling and resource release
+checks. Reuse the relevant lifecycle work after reviewing its test provenance;
+do not create another independent microphone qualification project. Local
+browser capture and RMS detection are not evidence of hosted provider admission.
+
+## Concrete implementation boundary
+
+Do not attach the old direct client-secret method to the qualified page as the
+final integration. Frontend consent/saldo flags are not server authorization.
+The production-shaped voice path still needs authoritative TRIX identity,
+canonical consent, conversation binding, economic reservation/usage provenance,
+revocation/termination and approved spoken-content enforcement. Browser cleanup
+must not be reported as provider cancellation or financial settlement.
+
+Next: locate the existing checkout and Node runtime on notebook C/E using a
+read-only inventory, then reuse the versioned lifecycle work and qualify its
+integration offline before editing the actual Wix page. Execution tools in this
+agent session currently fail before process launch because the Windows sandbox
+backend is unavailable. No local test execution is claimed for this review.
+
+No new key, password reset, migration, cloud change, provider call, microphone
+activation, publication or live voice authority was performed by this review.
