@@ -1,0 +1,49 @@
+{
+  "date_local": "2026-12-19",
+  "source": "operator_Cloud_SQL_Studio_results",
+  "sql_source": {
+    "repository": "Medic4trix/trix-v1",
+    "commit": "03a8203465ca15c4375eeb464091ab7ebc42915b",
+    "path": "qualification/google_staging_readonly_closeout_20261219.sql"
+  },
+  "scope": "independent_database_readback_after_actual_Wix_page_logout",
+  "status": "PASS",
+  "database": {
+    "name": "trix_staging",
+    "timezone": "UTC",
+    "transaction_read_only": "on",
+    "alembic": "0135_br02",
+    "synthetic_enrollments": 1
+  },
+  "sessions": {
+    "unrevoked": 0,
+    "valid": 0
+  },
+  "consent_history": [
+    {
+      "revision": 1,
+      "accepted": true,
+      "revoked": false
+    },
+    {
+      "revision": 2,
+      "accepted": true,
+      "revoked": true
+    }
+  ],
+  "funds": {
+    "total": "40.00000000",
+    "reserved": "7.00000000",
+    "available": "33.00000000",
+    "frozen": false,
+    "tenant_wallet_entries": 2,
+    "tenant_reservations": 1
+  },
+  "limits": [
+    "Readback confirms expected current state; no post-logout replay of the old human bearer was supplied in this browser sequence.",
+    "No qualification of legacy voice widget, text/bootstrap activation, expired-token refresh or production release."
+  ],
+  "staging_credential": "retained under explicit staging-only authorization",
+  "site_publication": false,
+  "production_authorized": false
+}

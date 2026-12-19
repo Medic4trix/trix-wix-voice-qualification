@@ -1,0 +1,25 @@
+{
+  "source": "operator_Wix_Preview_screenshot_and_confirmation",
+  "scope": "actual_Wix_page_login_and_funds_access_read",
+  "status": "PASS",
+  "displayed": {
+    "currency": "BRL",
+    "available": "33.00",
+    "reserved": "7.00",
+    "total": "40.00",
+    "plan": "BASIC"
+  },
+  "display_elements": {
+    "txtTrixBalance": "added_visible_expanded",
+    "txtTrixAccess": "added_visible_expanded"
+  },
+  "root_of_prior_missing_display": "Required output text elements had not been present; buttons kept btnTrixBalance and btnTrixAccess IDs.",
+  "credential_values_recorded": false,
+  "key_id_metadata": "aaa719402f55ab8042062c37c6006284ad2a10c5",
+  "pending": [
+    "actual_page_logout_confirmation",
+    "independent_database_readback_for_zero_sessions_and_preserved_consent_finance",
+    "legacy_voice_component_review_before_release"
+  ],
+  "production_authorized": false
+}

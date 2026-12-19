@@ -1,0 +1,41 @@
+{
+  "source": "operator_output_in_chat",
+  "date_local": "2026-12-18",
+  "scope": "Wix_Editor_backend_functional_testing_to_private_Cloud_Run",
+  "status": "PASS",
+  "backend_module": "backend/trixGoogleAuthenticatedProbe.web.js",
+  "function": "probeAuthenticatedGoogleStaging",
+  "implementation_commit": "3bb73b24d04d6592f0df10d3ca4e58a88562e094",
+  "operator_result": {
+    "status": "PASS",
+    "health_http": 200,
+    "ready_http": 200,
+    "authenticated": true
+  },
+  "service": "trix-api-staging",
+  "invoker": "trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com",
+  "credential": {
+    "type": "short_lived_Google_ID_token",
+    "expires_utc": "2026-12-19T02:02:41Z",
+    "temporary_mint_permission_removal": "operator_confirmed",
+    "permanent_keys_created": 0,
+    "value_recorded": false
+  },
+  "prior_format_issue": {
+    "initial_result": "TOKEN_INVALID_FORMAT",
+    "correction": "Accept direct string or value field; trim outer whitespace",
+    "exact_runtime_secret_shape": "not separately logged"
+  },
+  "cleanup": {
+    "wix_secret_removal": "PENDING",
+    "clipboard_clear": "PENDING",
+    "dedicated_invoker_binding": "REMAINS"
+  },
+  "not_qualified": [
+    "page_login_session_consent_and_funds_in_actual_Wix_UI",
+    "browser_CORS",
+    "renewable_production_workload_authentication",
+    "production_release"
+  ],
+  "publication": "not reported; instructed not to publish"
+}

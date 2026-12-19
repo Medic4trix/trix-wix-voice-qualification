@@ -1,0 +1,27 @@
+{
+  "source": "operator_output_in_chat",
+  "status": "BLOCKED_AT_TOKEN_ISSUANCE",
+  "token_prepared": false,
+  "initial_http": 403,
+  "initial_attempts": 6,
+  "original_google_error_reason": "not captured by initial driver",
+  "temporary_minting_binding_removed": true,
+  "readback": {
+    "iamcredentials_api": "ENABLED",
+    "role": "roles/iam.serviceAccountOpenIdTokenCreator",
+    "included_permission": "iam.serviceAccounts.getOpenIdToken",
+    "service_account_policy": {
+      "version": 1,
+      "bindings_present": false
+    }
+  },
+  "cause": "UNCONFIRMED",
+  "revised_driver": {
+    "diagnostic": "sanitized Google error reason and message",
+    "maximum_attempts": 19,
+    "retry_delay_seconds": 10,
+    "retry_scope": "403 permission denial; explicit other ErrorInfo reasons stop",
+    "grant_scope_and_lifetime_unchanged": true
+  },
+  "wix_authenticated_result": "PENDING"
+}

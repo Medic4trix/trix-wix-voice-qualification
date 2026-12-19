@@ -1,0 +1,17 @@
+{
+  "source": "operator_confirmation_in_chat",
+  "date_local": "2026-12-18",
+  "operator_statement": "Sim, limpou tudo. Registre o checkpoint. Pausa.",
+  "ui_logout_cleanup": "CONFIRMED_BY_OPERATOR",
+  "independent_post_logout_database_readback": "PENDING",
+  "independent_post_logout_HTTP_revocation_check": "NOT_SUPPLIED",
+  "actual_page_funds_display": "PASS_33_available_7_reserved_40_total_BASIC",
+  "regression": "224_of_224_PASS",
+  "next_action": "Read-only Cloud SQL closeout before any additional login or credential change",
+  "cloud_resources": "retained",
+  "staging_key": "active_under_existing_authorization",
+  "staging_key_id_metadata": "aaa719402f55ab8042062c37c6006284ad2a10c5",
+  "proxy_shutdown": "not_confirmed",
+  "production_authorized": false,
+  "site_publication": false
+}

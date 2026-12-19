@@ -1,0 +1,19 @@
+{
+  "status": "LOCAL_VALIDATION_PASS_REAL_WIX_PENDING",
+  "node_version": "v24.24.0",
+  "tests": 224,
+  "passed": 224,
+  "failed": 0,
+  "skipped": 0,
+  "existing_tests": 196,
+  "new_tests": 28,
+  "live_Google_requests_from_local_tests": 0,
+  "new_files_installation": "PENDING",
+  "actual_page_source_received": true,
+  "current_page_configured": false,
+  "candidate_page_gate": "wixWindowFrontend.viewMode === Preview",
+  "backend_web_method_permission": "Admin",
+  "text_and_bootstrap": "503 without upstream request",
+  "existing_staging_secret": "retained, value not recorded",
+  "production_authorized": false
+}

@@ -1,0 +1,26 @@
+{
+  "source": "operator_output_and_editor_screenshot",
+  "scope": "actual_Wix_backend_functional_test",
+  "function": "dispatchGoogleStaging",
+  "request": {
+    "method": "GET",
+    "path": "/v1/independent/access",
+    "headers": {}
+  },
+  "result": {
+    "status": 401,
+    "body": null
+  },
+  "operator_windows_regression": {
+    "tests": 224,
+    "passed": 224,
+    "failed": 0,
+    "skipped": 0
+  },
+  "four_new_files": "operator installation steps completed; visible in editor screenshot",
+  "clipboard_empty_string_clear": "failed on Windows; subsequent neutral-text overwrite instructed, not separately confirmed",
+  "implementation_contract": "Missing human bearer is rejected before Google credential access or upstream fetch; this ordering is established by source and local tests, not an independent runtime call trace.",
+  "page_replacement": "NEXT_STEP_NOT_YET_CONFIRMED",
+  "actual_page_login": "PENDING",
+  "production_authorized": false
+}

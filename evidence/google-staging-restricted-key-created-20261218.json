@@ -1,0 +1,28 @@
+{
+  "source": "operator_output_and_Wix_Secrets_Manager_screenshot",
+  "date_local": "2026-12-18",
+  "authorized_identity": "trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com",
+  "key_id_metadata": "aaa719402f55ab8042062c37c6006284ad2a10c5",
+  "user_managed_key_count": 1,
+  "credential_private_value_recorded": false,
+  "operator_reported": {
+    "powershell_syntax": "PASS",
+    "local_credential_file_created": false,
+    "new_iam_roles": 0,
+    "publications": 0
+  },
+  "secret_save_observed": true,
+  "secret_name_in_save_toast": "TRIX_GOOGLE_STAGING_INVOKER_CREDENTIALS_",
+  "requested_short_secret_name": "TRIX_GOOGLE_STAGING_CREDENTIALS",
+  "rename": "PENDING",
+  "scope": "staging_only",
+  "renewable_probe_execution": "PENDING",
+  "mock_checks_passed": [
+    "direct_string_secret",
+    "value_property_secret",
+    "wrong_account_rejected_before_auth",
+    "malformed_JSON_rejected_before_auth",
+    "readiness_503_not_PASS"
+  ],
+  "qualification_limit": "Mock checks do not exercise real Google Auth Library signing, token issuance or actual expiry refresh."
+}
