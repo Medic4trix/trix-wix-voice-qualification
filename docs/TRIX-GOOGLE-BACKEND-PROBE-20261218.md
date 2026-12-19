@@ -71,3 +71,25 @@ After qualification, remove this test secret and clear the clipboard; no cleanup
 The token expires independently; removing the minting permission does not invalidate an issued token.
 The dedicated service invoker binding remains until explicitly removed or reused under a reviewed design.
 This short-lived manual probe does not establish renewable production workload authentication.
+
+## Authenticated Wix functional test — PASS
+
+Operator supplied:
+```json
+{"status":"PASS","health_http":200,"ready_http":200,"authenticated":true}
+```
+The function ran in the actual Wix backend functional tester, using the dedicated invoker's
+short-lived Google ID token stored in the backend secret manager. The caller identity has
+roles/run.invoker on the single private staging service; no permanent key was created.
+Local token checks also returned /health 200 and /ready 200. The temporary minting grant
+was removed, according to operator output. Token expiry: 2026-12-19T02:02:41Z.
+
+Initial TOKEN_INVALID_FORMAT was resolved by accepting either a direct secret string
+or its value property and trimming outer whitespace. No secret value or exact runtime object
+was logged. This successful probe does not prove UI login, session, consent or funds behavior,
+browser CORS, renewable workload identity, or production release eligibility.
+
+Cleanup next: delete only TRIX_GOOGLE_STAGING_PROBE_TOKEN and clear the local clipboard.
+Preserve unrelated secrets, including OPENAI_API_KEY, and existing trixRealtime.web.js.
+Removal of the test secret and clipboard clearing are not yet confirmed.
+The dedicated invoker binding remains; no Cloud Run or SQL stop operation was performed.
