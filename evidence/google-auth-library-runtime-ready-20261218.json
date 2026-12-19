@@ -1,0 +1,18 @@
+{
+  "source": "operator_output_in_chat",
+  "package": "google-auth-library",
+  "installed_version_from_prior_screenshot": "11.4.1",
+  "backend_function": "checkGoogleAuthLibrary",
+  "result": {
+    "status": "LIBRARY_READY",
+    "credentials_created": 0,
+    "authentication_requested": false
+  },
+  "scope": "Import, constructor, getIdTokenClient method availability only",
+  "not_verified": [
+    "key-based token issuance",
+    "automatic token refresh",
+    "actual page integration"
+  ],
+  "persistent_key_creation": "PENDING_AUTHORIZED_SCRIPT_EXECUTION"
+}
