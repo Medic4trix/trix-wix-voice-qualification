@@ -1,6 +1,6 @@
 # Recurring Wix to Google staging authentication — decision proposal
 
-Status: AUTHORIZED FOR STAGING by Fabio; key creation not yet performed.
+Status: authorized single key created; actual Wix key-based token issuance and private health/readiness probe PASS, according to operator output.
 
 ## Verified baseline
 
@@ -23,9 +23,9 @@ This is an unresolved capability, not a claim that federation is impossible.
 - Identity: trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com.
 - Keep only the existing single-service roles/run.invoker grant; no project role,
   direct SQL permission, Secret Manager permission or API service identity reuse.
-- Create one service-account key only if this proposal is accepted.
+- One service-account key was created under Fabio's explicit staging authorization.
 - Transfer its credential JSON through process memory/clipboard into the Wix backend
-  secret TRIX_GOOGLE_STAGING_INVOKER_CREDENTIALS_JSON; never into public code, chat,
+  secret TRIX_GOOGLE_STAGING_CREDENTIALS; never into public code, chat,
   logs, repository, frontend parameters or a downloaded local credential file.
 - Use the established Google authentication library in the Wix backend to obtain
   and renew audience-bound ID tokens. No custom cryptographic implementation.
@@ -63,3 +63,32 @@ Next action: install and verify the official google-auth-library package in the 
 Editor before creating the credential. Record the actual installed version and verify backend
 import/runtime compatibility. Then prepare a one-key creation/transfer path and an admin-only
 renewable-token health/readiness probe. The credential value must not enter this repository.
+
+## Actual Wix qualification result
+
+google-auth-library 11.4.1 was installed; its import/constructor check returned LIBRARY_READY.
+Operator created exactly one user-managed key, metadata ID aaa719402f55ab8042062c37c6006284ad2a10c5,
+and saved its credential in Wix Secrets Manager. No local credential file or new IAM role was reported.
+The short secret name TRIX_GOOGLE_STAGING_CREDENTIALS is used by the successful implementation.
+
+The initial default-library transport failed with ENOTDIR, stat, path tail
+cjs/src/node_modules/node-fetch. A documented Gaxios adapter now sends only the library-generated
+OAuth JWT grant to https://oauth2.googleapis.com/token using Wix fetch. Signing and token
+authentication remain in the established Google library; no custom signing implementation exists.
+Mock validation covered the two-round flow, outbound destination/method/grant rejection and
+absence of tokens/assertions from results.
+
+Operator returned:
+```json
+{"status":"PASS","token_source":"GOOGLE_LIBRARY_WITH_WIX_TRANSPORT","independent_client_rounds":"[...]","manual_token_required":false}
+```
+The successful source returns PASS only after two independently constructed JWT clients and
+four HTTP 200 health/readiness calls. The nested array was not expanded in the supplied output.
+This proves automatic issuance without manually copying short-lived tokens; it does not by itself
+test a cached token expiring and refreshing after an hour.
+
+Next: compose the existing page/controller/session modules with a fixed-route Wix backend
+transport for administrative staging preview. Keep Google credentials and Google ID tokens
+exclusively in backend code; retain canonical TRIX human authentication, consent and funds controls.
+Do not publish or claim production readiness. No actual page flow is qualified yet.
+The staging key remains active and governed by the existing end-of-qualification revocation plan.
