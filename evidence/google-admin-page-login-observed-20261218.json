@@ -1,0 +1,35 @@
+{
+  "source": "operator_PowerShell_output_and_Wix_Preview_screenshot",
+  "password_preparation": {
+    "core_commit": "bb6fc02c14ed83c06cce444029484944df911c30",
+    "canonical_recovery": "PASS",
+    "OTP_delivery": 0,
+    "consent_history": "preserved",
+    "financial_rows": "preserved",
+    "active_sessions_before_manual_login": 0,
+    "new_enrollments": 0,
+    "migrations": 0,
+    "model_calls": 0,
+    "real_payments": 0,
+    "password_printed": false
+  },
+  "actual_page_observation": {
+    "logout_button_visible": true,
+    "balance_and_access_controls_visible": true,
+    "consent_notice_present": true,
+    "consent_accept_button_disabled": true,
+    "page_message": "Leia as informações de consentimento para continuar.",
+    "interpretation": "Post-login consent-required page state observed, consistent with existing withdrawn consent; no raw HTTP trace or independent post-login database readback supplied yet."
+  },
+  "next": [
+    "read balance and access plan through actual page",
+    "logout through actual page",
+    "independent database readback of sessions and preserved state"
+  ],
+  "unqualified_visible_component": {
+    "label": "Falar com Dr. TRIX",
+    "status_text": "TRIX_REALTIME_HTML_READY",
+    "scope": "Existing voice/HTML component visible in screenshot; not exercised or qualified by current canonical login/funds staging sequence. Must review before publication."
+  },
+  "production_authorized": false
+}
