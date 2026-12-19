@@ -1,6 +1,6 @@
 # Recurring Wix to Google staging authentication — decision proposal
 
-Status: PROPOSED; no persistent credential created.
+Status: AUTHORIZED FOR STAGING by Fabio; key creation not yet performed.
 
 ## Verified baseline
 
@@ -18,7 +18,7 @@ as an alternative when WIF is unsuitable. Searches of official Wix and Google do
 have not established compatible ambient Wix workload credentials in this qualification.
 This is an unresolved capability, not a claim that federation is impossible.
 
-## Concrete minimal staging proposal, awaiting Fabio's decision
+## Authorized minimal staging plan
 
 - Identity: trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com.
 - Keep only the existing single-service roles/run.invoker grant; no project role,
@@ -49,3 +49,17 @@ Sources:
 - https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-providers
 - https://docs.cloud.google.com/iam/docs/best-practices-for-using-workload-identity-federation
 - https://dev.wix.com/docs/overview/auth-permissions/identities
+
+## Fabio's authorization
+
+User instruction: "Autorizo a chave restrita para homologação".
+
+This accepts the staging plan above. It is not production authorization, site publication,
+a grant of project-wide roles, direct SQL access, or permission to reuse an administrative
+user credential. No further confirmation is required for necessary preparation, creation,
+secure transfer and staging qualification within this scope.
+
+Next action: install and verify the official google-auth-library package in the existing Wix
+Editor before creating the credential. Record the actual installed version and verify backend
+import/runtime compatibility. Then prepare a one-key creation/transfer path and an admin-only
+renewable-token health/readiness probe. The credential value must not enter this repository.
