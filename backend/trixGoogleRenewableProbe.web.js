@@ -102,3 +102,55 @@ export const probeRenewableGoogleStaging = webMethod(
     }
   }
 );
+
+export const diagnoseGoogleTokenRuntime = webMethod(
+  Permissions.Admin,
+  async () => {
+    let stage = 'READ_SECRET';
+    try {
+      const stored = await readSecret('TRIX_GOOGLE_STAGING_CREDENTIALS');
+      const raw = typeof stored === 'string' ? stored : stored?.value;
+      const credential = JSON.parse(raw);
+      if (
+        credential.type !== 'service_account' ||
+        credential.project_id !== PROJECT ||
+        credential.client_email !== ACCOUNT ||
+        credential.private_key_id !== KEY_ID ||
+        credential.token_uri !== 'https://oauth2.googleapis.com/token' ||
+        typeof credential.private_key !== 'string' ||
+        !credential.private_key.startsWith('-----BEGIN PRIVATE KEY-----')
+      ) return { status: 'CREDENTIAL_SCOPE_REJECTED' };
+
+      stage = 'FETCH_ID_TOKEN';
+      const client = new JWT({
+        email: ACCOUNT,
+        key: credential.private_key,
+        keyId: KEY_ID
+      });
+      await client.fetchIdToken(ORIGIN);
+      return { status: 'TOKEN_REQUEST_COMPLETED', token_returned: false };
+    } catch (error) {
+      const chain = [error, error?.cause, error?.cause?.cause];
+      const fsError = chain.find(item => typeof item?.path === 'string');
+      const codeError = chain.find(item => typeof item?.code === 'string');
+      const path = fsError?.path;
+      const safePath = typeof path === 'string' &&
+        /^[A-Za-z0-9_@./\\:-]{1,500}$/.test(path)
+          ? path.split(/[\\/]/).slice(-4).join('/')
+          : null;
+      const syscall = fsError?.syscall;
+      const code = codeError?.code;
+
+      return {
+        status: 'DIAGNOSTIC',
+        stage,
+        error_code: typeof code === 'string' &&
+          /^[A-Z0-9_]{1,64}$/.test(code) ? code : null,
+        filesystem_operation: typeof syscall === 'string' &&
+          /^[A-Za-z_]{1,40}$/.test(syscall) ? syscall : null,
+        filesystem_path_tail: safePath,
+        token_returned: false
+      };
+    }
+  }
+);
