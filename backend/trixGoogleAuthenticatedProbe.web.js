@@ -12,7 +12,9 @@ export const probeAuthenticatedGoogleStaging = webMethod(
   async () => {
     let token;
     try {
-      token = await readSecret(SECRET_NAME);
+      const stored = await readSecret(SECRET_NAME);
+      token = typeof stored === 'string' ? stored : stored?.value;
+      if (typeof token === 'string') token = token.trim();
     } catch {
       return { status: 'TOKEN_NOT_CONFIGURED', authenticated: false };
     }
