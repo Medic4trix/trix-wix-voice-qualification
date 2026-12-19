@@ -15,8 +15,9 @@ detector and local two-peer demo are not copied into the hosted voice path.
 
 21 new behavioral cases passed in an isolated V8 functions harness. The harness
 used a synthetic AbortController and fake adapters, streams, tracks and transport.
-Native Node and browser execution of this new candidate remain pending. No
-claim of 245 Node passes is made before the operator runs the new file.
+Fabio then ran the exact new file on Node v24.24.0 at 745b7c9: 21/21 passed,
+0 failed/skipped/cancelled, duration 393.5078ms. Browser execution remains pending.
+The 224 baseline and 21 new cases are separate runs, not one 245-case integrated run.
 
 ## Local contract and required future composition
 
@@ -57,8 +58,8 @@ claim cleanup completion while startup is unresolved.
 
 ## Remaining minimum work
 
-1. Run the 21 added cases with the actual notebook Node. Existing 224 baseline
-   tests already passed; no need to rerun them merely for this isolated module.
+1. DONE: the 21 added cases passed on the notebook Node. The 224-case baseline
+   previously passed separately; no need to repeat it for this isolated module.
 2. Complete the authoritative server voice admission and governed usage path,
    reusing canonical identity/consent/conversation/economic contracts. Check for
    existing unmerged implementations before adding a new route.
@@ -73,3 +74,8 @@ claim cleanup completion while startup is unresolved.
 
 No secret/key changes, password reset, migrations, model requests, microphone
 activation, Wix publication or Google configuration change were performed.
+
+Core candidate follow-up: Medic4trix/trix-v1 branch
+trix-v1-google-wix-voice-20261219 reuses the shared synthetic voice checks with
+independent TRIX text admission. Its Python tests are prepared, not yet executed.
+This is not live provider admission or economic authorization.
