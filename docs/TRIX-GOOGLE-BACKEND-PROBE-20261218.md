@@ -1,6 +1,6 @@
 # Wix backend connectivity preparation — 2026-12-18
 
-Status: operator-reported anonymous Wix backend observation PASS; authenticated invocation remains pending.
+Status: operator-reported actual Wix backend anonymous and authenticated probes PASS. Cleanup reported complete. Renewable workload authentication and actual page flow remain pending.
 
 Resume from Core PR #503: existing Wix modules passed 196 offline tests and the real
 Google staging API qualification in local Node. Those results do not qualify Wix runtime.
@@ -61,13 +61,13 @@ on the dedicated account, under a unique 15-minute condition, calls generateIdTo
 with the fixed Cloud Run audience, verifies local /health and /ready HTTP 200, and copies
 only the resulting ID token to the local clipboard. It removes that exact conditional binding
 in finally, and reports a cleanup failure rather than claiming success.
-This script is prepared for Windows PowerShell; no Windows execution result yet.
+The repaired script passed the operator's Windows PowerShell parser gate and completed issuance, local health/readiness checks and grant cleanup. See subsequent evidence records.
 It does not create a service-account key or print token values.
 
 Create only the test-specific Wix secret TRIX_GOOGLE_STAGING_PROBE_TOKEN.
 Paste the clipboard value into its Value field, never into chat, code, parameters or logs.
 Run the admin-only authenticated probe without publishing.
-After qualification, remove this test secret and clear the clipboard; no cleanup is yet confirmed.
+After qualification the operator reported completion of the requested test secret removal and clipboard clearing.
 The token expires independently; removing the minting permission does not invalidate an issued token.
 The dedicated service invoker binding remains until explicitly removed or reused under a reviewed design.
 This short-lived manual probe does not establish renewable production workload authentication.
@@ -91,5 +91,18 @@ browser CORS, renewable workload identity, or production release eligibility.
 
 Cleanup next: delete only TRIX_GOOGLE_STAGING_PROBE_TOKEN and clear the local clipboard.
 Preserve unrelated secrets, including OPENAI_API_KEY, and existing trixRealtime.web.js.
-Removal of the test secret and clipboard clearing are not yet confirmed.
+Operator replied 'Pronto. Continue' after the explicit two cleanup instructions; cleanup is recorded as operator-reported, not independently inspected.
 The dedicated invoker binding remains; no Cloud Run or SQL stop operation was performed.
+
+## Resume after cleanup
+
+User confirmed completion of the requested secret removal and clipboard clear.
+Do not mint another temporary token or rerun completed probes merely to resume.
+No permanent service-account key exists from the completed sequence.
+
+Next design decision: recurring authentication from the external Wix backend to the private
+Cloud Run service. Google recommends WIF when compatible ambient workload credentials
+exist, and documents a service-account-key alternative when WIF is unsuitable.
+Wix-compatible ambient identity has not been established in this qualification.
+No claim of impossibility is made. A long-lived credential or a new public gateway must
+not be silently introduced as a consequence of the successful temporary-token probe.
