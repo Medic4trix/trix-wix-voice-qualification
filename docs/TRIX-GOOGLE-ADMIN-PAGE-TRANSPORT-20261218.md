@@ -1,6 +1,6 @@
 # Administrative Wix page transport preparation — 2026-12-18
 
-Status: actual administrative Wix Preview login and funds display PASS; local UI clearing after logout confirmed by operator. Paused; independent database closeout pending.
+Status: PASS for administrative Wix Preview login, exact funds display, operator-confirmed logout UI cleanup and independent read-only database closeout on 2026-12-19.
 
 The operator supplied the current Dr. TRIX page source with configured=false.
 It is preserved in velo/conversation-page-before-google-staging-20261218.js.
@@ -16,7 +16,7 @@ separately requires Permissions.Admin. Production visitor invocation is not enab
 2. backend/trixGoogleStagingTransportCore.js: pure transport validator, no secrets imported.
 3. backend/trixGoogleStagingTransport.web.js: admin-only wrapper; no caching configured.
 4. public/trixWixBackendFetch.js: browser-side adapter for the injected web method.
-5. velo/conversation-page-google-staging.js: candidate page code, NOT yet installed.
+5. velo/conversation-page-google-staging.js: installed in the actual Dr. TRIX page and qualified in administrative Preview.
 
 The browser sends only fixed method/path, canonical human bearer and serialized body.
 Only the backend reads the credential and inserts X-Serverless-Authorization.
@@ -38,7 +38,7 @@ Includes the existing 196 tests plus 28 new tests: credential scope, outbound bo
 response sanitization, late cancellation, unchanged controller/bridge lifecycle and Preview/Site gates.
 Mock integrated flow: login, WITHDRAWN revision 2, exact 40/7/33 balance, 409 reactivation,
 logout and local clear. No real Google or database request was made by these local tests.
-Real Wix SDK permission enforcement, module imports, page preview and real transport remain pending.
+At preparation time real Wix execution was pending. Subsequent sections record actual module/page execution and database closeout; rejection of a non-admin Wix caller remains untested.
 
 ## Installation sequence
 
@@ -100,3 +100,29 @@ The last issued synthetic password was clipboard-only and must not be assumed re
   has not been independently confirmed.
 - PR #24 and Core PR #503 remain draft/unmerged as last recorded; no merge was performed in this sequence.
 - GAP-003/GAP-004 and production-release gates remain unchanged.
+
+## Independent database closeout — 2026-12-19 — PASS
+
+Operator executed the read-only closeout SQL in Cloud SQL Studio and supplied all four results:
+- trix_staging / UTC / transaction_read_only=on / Alembic 0135_br02 / one synthetic enrollment.
+- Unrevoked synthetic sessions: 0. Valid synthetic sessions: 0.
+- Consent history: revision 1 accepted=true revoked=false; revision 2 accepted=true revoked=true.
+- Funds: total 40.00000000, reserved 7.00000000, available 33.00000000, frozen=false.
+- Synthetic tenant wallet entries: 2. Reservations: 1.
+
+This closes the pending independent state readback after the actual Wix page logout.
+No replay of the former browser bearer was supplied, and no claim of that separate test is made.
+The current database state matches the retained synthetic fixture and expected revocation state.
+No new password, enrollment, migration, credential or financial write was needed on the notebook C/E.
+
+### Next active task
+
+Read-only inventory of the existing voice/HTML component visible on the Dr. TRIX page.
+Its status marker TRIX_REALTIME_HTML_READY was visible in operator screenshots.
+A connected-repository search for that exact marker returned no matches in the default branch.
+The repository realtime-preflight.html is an isolated microphone/WebRTC preflight with a
+different UI; it is not evidence of the actual deployed editor widget source.
+Obtain the actual editor backend/trixRealtime.web.js and the visible widget's element ID
+and source before proposing changes. Do not invoke the microphone/provider, delete the widget,
+alter OPENAI_API_KEY, activate text/bootstrap, publish or claim production release by inference.
+The authorized Google staging credential remains available for continuing staging qualification.
