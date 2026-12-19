@@ -1,0 +1,29 @@
+{
+  "source": "operator_output_in_chat",
+  "date_local": "2026-12-18",
+  "service": "trix-api-staging",
+  "project": "aerial-valor-456218-n9",
+  "region": "southamerica-east1",
+  "dedicated_service_account": "trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com",
+  "service_iam_binding": {
+    "role": "roles/run.invoker",
+    "scope": "single_Cloud_Run_service",
+    "member_type": "serviceAccount"
+  },
+  "service_iam_policy_reported_direct_binding_count": 1,
+  "reported_permanent_keys_created": 0,
+  "reported_tokens_issued": 0,
+  "reported_wix_publications": 0,
+  "authenticated_probe_status": "PREPARED_NOT_EXECUTED_IN_WIX",
+  "mock_function_checks": [
+    "missing_secret_no_HTTP",
+    "success_200_200",
+    "Google_403_stops_before_readiness",
+    "readiness_503_not_PASS"
+  ],
+  "limits": [
+    "No permanent workload authentication solution established",
+    "No actual authenticated Wix call observed yet",
+    "Mock checks do not verify real Wix API behavior or permissions enforcement"
+  ]
+}
