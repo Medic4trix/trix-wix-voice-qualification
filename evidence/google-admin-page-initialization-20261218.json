@@ -1,0 +1,22 @@
+{
+  "source": "operator_console_output",
+  "page": "Dr. TRIX",
+  "mode": "Preview",
+  "logs": [
+    "TRIX_INIT_STARTED",
+    "TRIX_GOOGLE_ADMIN_PREVIEW_READY",
+    "TRIX_INIT_OK"
+  ],
+  "generic_Wix_notices": [
+    "partial_preview_functionality",
+    "automatic_page_caching"
+  ],
+  "scope": "Real page imports, view binding, consent reset and access monitor initialization",
+  "not_qualified": [
+    "successful human login through actual page",
+    "displayed actual funds",
+    "actual page logout"
+  ],
+  "next": "Canonical password recovery for retained synthetic identity; no new enrollment or financial change",
+  "production_authorized": false
+}
