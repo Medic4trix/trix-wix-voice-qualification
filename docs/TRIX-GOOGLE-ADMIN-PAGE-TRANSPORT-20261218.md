@@ -1,6 +1,6 @@
 # Administrative Wix page transport preparation — 2026-12-18
 
-Status: PREPARED. No actual page integration PASS claimed.
+Status: actual administrative Wix Preview login and funds display PASS; local UI clearing after logout confirmed by operator. Paused; independent database closeout pending.
 
 The operator supplied the current Dr. TRIX page source with configured=false.
 It is preserved in velo/conversation-page-before-google-staging-20261218.js.
@@ -53,3 +53,50 @@ synthetic identity's password through the canonical recovery path only when the 
 Do not repeat enrollment, copy an old database, change consent withdrawal or move funds.
 The synthetic password from the previous one-shot qualifier is no longer available.
 Do not publish, activate text, or claim production authorization.
+
+## Operator qualification and pause — 2026-12-18 America/Sao_Paulo
+
+Fabio requested a checkpoint and pause after confirming that Sair cleared the page.
+Observed sequence:
+- Operator Windows Node v22.23.5 regression: 224/224 PASS, 0 skipped.
+- Four modules installed in the expected Backend/Public sections, according to operator screenshot.
+- Actual backend missing-session functional test: status 401, body null.
+- Actual Dr. TRIX Preview initialized with TRIX_GOOGLE_ADMIN_PREVIEW_READY and TRIX_INIT_OK.
+- Canonical synthetic password recovery completed without delivery, preserving consent and finance.
+- Actual page reached post-login consent-required state with acceptance disabled.
+- Missing output elements were identified and added: txtTrixBalance and txtTrixAccess,
+  visible and expanded. Button IDs btnTrixBalance and btnTrixAccess remain unchanged.
+- Actual page displayed available BRL 33.00, reserved 7.00, total 40.00 and Basic plan.
+- After Sair, Fabio confirmed: "Sim, limpou tudo." This confirms operator-observed UI cleanup.
+  No independent post-logout database readback or post-logout HTTP trace was supplied.
+- No site publication or production authorization occurred.
+
+### Exact resume point
+
+1. Perform a read-only Cloud SQL closeout: trix_staging / UTC / Alembic 0135_br02,
+   zero active synthetic sessions, retained withdrawn consent history and expected synthetic finance.
+   Establish actual evidence rather than claiming the screenshot proved server revocation.
+2. Preserve the qualified page/backend composition and update remaining evidence.
+3. Review the visible legacy Falar com Dr. TRIX / TRIX_REALTIME_HTML_READY component
+   before any release; voice, text/bootstrap activation and production remain outside this qualification.
+
+Do not recreate enrollment, rerun migrations, reset the synthetic password, mint a manual Google
+token or create another service-account key merely to resume. A new canonical recovery is needed
+only if a later explicit manual login test requires a password no longer available.
+The last issued synthetic password was clipboard-only and must not be assumed retained.
+
+### Resources retained at pause
+
+- Cloud Run trix-api-staging and Cloud SQL trix-postgres-staging remain deployed.
+- Credential secret: TRIX_GOOGLE_STAGING_CREDENTIALS in Wix, value never recorded here.
+- Exactly one authorized user-managed key was created for trix-wix-staging:
+  metadata ID aaa719402f55ab8042062c37c6006284ad2a10c5.
+  The key remains active for staging and must be revoked at qualification end or replacement.
+- Existing single-service roles/run.invoker grant remains. No new project role or direct SQL grant.
+- Temporary token secret was previously removed, operator-reported; preserve the current staging credential secret.
+- OPENAI_API_KEY and trixRealtime.web.js remain untouched by this sequence.
+- Proxy 127.0.0.1:55435 was used for the password preparation; termination has not been confirmed.
+  Inspect the local listener before reuse. Clipboard clearing after the final password handoff
+  has not been independently confirmed.
+- PR #24 and Core PR #503 remain draft/unmerged as last recorded; no merge was performed in this sequence.
+- GAP-003/GAP-004 and production-release gates remain unchanged.
