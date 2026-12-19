@@ -106,7 +106,19 @@
     ],
     "pass": 21,
     "fail": 0,
-    "node_execution": "PENDING_OPERATOR",
+    "node_execution": {
+      "status": "PASS",
+      "reported_by": "Fabio Gomes",
+      "node_version": "v24.24.0",
+      "checked_out_commit": "745b7c90cbbde9d59cd526d1ef60885b13d9a0a4",
+      "tests": 21,
+      "pass": 21,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "duration_ms": 393.5078
+    },
     "browser_execution": "NOT_PERFORMED",
     "wix_installation": "NOT_PERFORMED"
   },
