@@ -1,0 +1,125 @@
+{
+  "record_id": "TRIX-WIX-VOICE-LIFECYCLE-CANDIDATE-20261219",
+  "baseline": {
+    "commit": "7a08360e3f9eaaa4caae88200d72aaaa0c09324c",
+    "operator_report": "Texto colado(5).txt",
+    "node_version": "v24.24.0",
+    "worktree": "C:\\TRIX-WIX-GOOGLE-VOICE-20261219",
+    "tests": 224,
+    "pass": 224,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "duration_ms": 3501.7722
+  },
+  "candidate": {
+    "source_commit": "b516c2dcd78aef454a3da8d8a9907b4fdff8e6ff",
+    "tests_commit": "5059a9b896fbf05482a277f015d98c47ebc6252b",
+    "runtime": "isolated V8 functions harness",
+    "abort_controller": "synthetic injection; no browser APIs",
+    "assertions": "strict identity and JSON structural equality for the supplied fixtures",
+    "cases": [
+      {
+        "name": "voice requires explicit click and serializes concurrent starts",
+        "pass": true
+      },
+      {
+        "name": "denied admission never requests microphone or transport",
+        "pass": true
+      },
+      {
+        "name": "truthy or incomplete admission is rejected",
+        "pass": true
+      },
+      {
+        "name": "admission exception exposes no raw diagnostics in state",
+        "pass": true
+      },
+      {
+        "name": "ordering is admission then microphone then connect; state has no capability",
+        "pass": true
+      },
+      {
+        "name": "stop during admission suppresses late permission without microphone",
+        "pass": true
+      },
+      {
+        "name": "late microphone after stop is released and never connected",
+        "pass": true
+      },
+      {
+        "name": "late transport is closed after cancellation; microphone stops immediately",
+        "pass": true
+      },
+      {
+        "name": "startup deadline invalidates pending admission and aborts its signal",
+        "pass": true
+      },
+      {
+        "name": "queued startup timer cannot terminate an already active transport",
+        "pass": true
+      },
+      {
+        "name": "simultaneous stop waits for one local transport close",
+        "pass": true
+      },
+      {
+        "name": "failed close blocks restart and can be retried without acquiring new resources",
+        "pass": true
+      },
+      {
+        "name": "unconfirmed local transport close cannot unlock restart",
+        "pass": true
+      },
+      {
+        "name": "track stop failure keeps cleanup blocked until track actually ends",
+        "pass": true
+      },
+      {
+        "name": "transport and microphone termination both release local resources",
+        "pass": true
+      },
+      {
+        "name": "callbacks from a prior generation cannot stop a new run",
+        "pass": true
+      },
+      {
+        "name": "dispose invalidates late resources and permanently rejects new start",
+        "pass": true
+      },
+      {
+        "name": "render failure cannot prevent local teardown",
+        "pass": true
+      },
+      {
+        "name": "microphone rejection never calls connect and does not restart automatically",
+        "pass": true
+      },
+      {
+        "name": "transport failure releases captured microphone without provider retry",
+        "pass": true
+      },
+      {
+        "name": "context stop reasons are inert codes and never reflect arbitrary text",
+        "pass": true
+      }
+    ],
+    "pass": 21,
+    "fail": 0,
+    "node_execution": "PENDING_OPERATOR",
+    "browser_execution": "NOT_PERFORMED",
+    "wix_installation": "NOT_PERFORMED"
+  },
+  "boundary": {
+    "network_calls": 0,
+    "microphone_calls": 0,
+    "provider_calls": 0,
+    "database_changes": 0,
+    "cloud_changes": 0,
+    "publications": 0,
+    "server_voice_admission_implemented": false,
+    "provider_termination_qualified": false,
+    "economic_settlement_qualified": false,
+    "production_authorized": false
+  }
+}
