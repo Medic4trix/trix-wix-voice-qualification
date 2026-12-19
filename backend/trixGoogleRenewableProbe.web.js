@@ -1,27 +1,107 @@
 import { Permissions, webMethod } from 'wix-web-module';
+import { fetch } from 'wix-fetch';
+import { secrets } from 'wix-secrets-backend.v2';
+import { elevate } from 'wix-auth';
 import { GoogleAuth } from 'google-auth-library';
 
-export const checkGoogleAuthLibrary = webMethod(
+const PROJECT = 'aerial-valor-456218-n9';
+const ACCOUNT = 'trix-wix-staging@aerial-valor-456218-n9.iam.gserviceaccount.com';
+const KEY_ID = 'aaa719402f55ab8042062c37c6006284ad2a10c5';
+const ORIGIN = 'https://trix-api-staging-szj4l7qc5q-rj.a.run.app';
+const SECRET_NAME = 'TRIX_GOOGLE_STAGING_CREDENTIALS';
+const readSecret = elevate(secrets.getSecretValue);
+
+export const probeRenewableGoogleStaging = webMethod(
   Permissions.Admin,
   async () => {
+    let stage = 'READ_SECRET';
     try {
-      if (typeof GoogleAuth !== 'function') {
-        return { status: 'LIBRARY_EXPORT_UNAVAILABLE' };
+      const stored = await readSecret(SECRET_NAME);
+      const raw = typeof stored === 'string' ? stored : stored?.value;
+      if (typeof raw !== 'string') {
+        return { status: 'CREDENTIAL_NOT_CONFIGURED' };
       }
 
-      const auth = new GoogleAuth({
-        projectId: 'aerial-valor-456218-n9'
-      });
+      stage = 'VALIDATE_CREDENTIAL';
+      const credential = JSON.parse(raw);
+      if (
+        credential.type !== 'service_account' ||
+        credential.project_id !== PROJECT ||
+        credential.client_email !== ACCOUNT ||
+        credential.private_key_id !== KEY_ID ||
+        credential.token_uri !== 'https://oauth2.googleapis.com/token' ||
+        typeof credential.private_key !== 'string' ||
+        !credential.private_key.startsWith('-----BEGIN PRIVATE KEY-----')
+      ) {
+        return { status: 'CREDENTIAL_SCOPE_REJECTED' };
+      }
+
+      const rounds = [];
+      for (let round = 1; round <= 2; round++) {
+        stage = 'GOOGLE_AUTH_ROUND_' + round;
+        const auth = new GoogleAuth({
+          projectId: PROJECT,
+          credentials: {
+            type: 'service_account',
+            project_id: PROJECT,
+            client_email: ACCOUNT,
+            private_key_id: KEY_ID,
+            private_key: credential.private_key
+          }
+        });
+        const client = await auth.getIdTokenClient(ORIGIN);
+        const headers = await client.getRequestHeaders();
+        const bearer = typeof headers?.get === 'function'
+          ? headers.get('authorization')
+          : headers?.Authorization || headers?.authorization;
+
+        if (
+          typeof bearer !== 'string' ||
+          !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(bearer)
+        ) {
+          return { status: 'GOOGLE_TOKEN_NOT_CONFIRMED', stage };
+        }
+
+        const statuses = [];
+        for (const path of ['/health', '/ready']) {
+          stage = 'HTTP_ROUND_' + round + path;
+          const url = ORIGIN + path;
+          const response = await fetch(url, {
+            method: 'get',
+            redirect: 'error',
+            headers: {
+              'Cache-Control': 'no-store',
+              'X-Serverless-Authorization': bearer
+            }
+          });
+          if (response.url !== url || !Number.isInteger(response.status)) {
+            return { status: 'RESPONSE_NOT_CONFIRMED', stage };
+          }
+          statuses.push(response.status);
+          if (response.status !== 200) {
+            return {
+              status: 'HTTP_NOT_CONFIRMED',
+              stage,
+              http_status: response.status
+            };
+          }
+        }
+        rounds.push({
+          round,
+          health_http: statuses[0],
+          ready_http: statuses[1]
+        });
+      }
 
       return {
-        status: typeof auth.getIdTokenClient === 'function'
-          ? 'LIBRARY_READY'
-          : 'ID_TOKEN_CLIENT_UNAVAILABLE',
-        credentials_created: 0,
-        authentication_requested: false
+        status: 'PASS',
+        execution: 'WIX_BACKEND',
+        token_source: 'GOOGLE_AUTH_LIBRARY',
+        independent_client_rounds: rounds,
+        manual_token_required: false
       };
     } catch {
-      return { status: 'LIBRARY_INITIALIZATION_FAILED' };
+      return { status: 'BLOCKED', stage };
     }
   }
 );
