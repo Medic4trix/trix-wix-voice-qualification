@@ -1,8 +1,10 @@
 /* Velo view binding. Controller supplied by page import; no network/storage here. */
+import {createTrixScopedConsentView} from "./trixScopedConsentView.js";
 export function bindTrixPage($w,{
  createController,configured=false,createBridge,randomId,consentView,
- isCurrentNoticePresented=()=>false,confirmConsentWithdrawal=async()=>false,
+ isCurrentNoticePresented=()=>false,confirmConsentWithdrawal=async()=>false,scopedConsentQualificationEnabled=false,
 }={}){
+ if(typeof scopedConsentQualificationEnabled!=='boolean')throw Error('TRIX_SCOPED_CONSENT_CONFIGURATION');
  if(typeof createController!=='function')throw Error('TRIX_CONTROLLER_REQUIRED');
  const ids=['inputTrixCpf','inputTrixPassword','txtTrixStatus','btnTrixLogin',
   'btnTrixCadastro','btnTrixLogout','btnTrixVoice','btnTrixSend','btnTrixEnd',
@@ -28,6 +30,10 @@ export function bindTrixPage($w,{
  cpf.value='';password.value='';cpf.resetValidityIndication();password.resetValidityIndication();
  if(elements.checkTrixConsent)elements.checkTrixConsent.checked=false;
  let state=null,previousPhase=null;
+ const scopedView=scopedConsentQualificationEnabled?createTrixScopedConsentView($w,{
+  refresh:()=>controller.refreshScopedConsents(),
+  transition:(scope,args)=>controller.transitionScopedConsent(scope,args),
+ }):null;
  const visible=(id,yes)=>{
   const element=elements[id];if(!element)return;
   if(!['expand','show','hide','collapse'].every(name=>typeof element[name]==='function'))
@@ -99,8 +105,9 @@ export function bindTrixPage($w,{
   // Plain text only: never place conversation material into raw HTML.
   text('txtTrixConversation',value.history.map(item=>(item.role==='user'?'Você: ':'Dr. TRIX: ')+item.text).join('\n\n'));
   consentButton();
+  if(scopedView)void scopedView.render(value);
  };
- const controller=createController({configured,createBridge,randomId,render,
+ const controller=createController({configured,createBridge,randomId,render,scopedConsentQualificationEnabled,
   ...(consentView?{onConsentNotice:consentView.present,clearConsentNotice:consentView.reset}:{}),
  });
  elements.btnTrixLogin.onClick(async()=>{

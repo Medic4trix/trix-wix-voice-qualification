@@ -1,14 +1,15 @@
 /* Explicit HTTP session candidate. No ambient fetch, persistence, OTP or page activation. */
 import {createTrixHttpDispatch} from './trixHttpDispatch.js';
+import {scopedConsentPath,prepareScopedConsent,validateScopedTransition,validateScopedReceipt} from './trixScopedConsent.js';
 const routes=Object.freeze({
  bootstrap:['POST','/v1/native/bootstrap'],
  consentRead:['GET','/v1/native/conversation-consent'],
  consentWrite:['POST','/v1/native/conversation-consent'],
  text:['POST','/v1/native/text-turns'],
 });
-export function createTrixHttpSessionBridge({apiOrigin,fetchImpl,timeoutMs,now=Date.now}={}){
+export function createTrixHttpSessionBridge({apiOrigin,fetchImpl,timeoutMs,now=Date.now,scopedConsentQualificationEnabled=false}={}){
  if(typeof now!=='function')throw Error('TRIX_SESSION_CONFIGURATION_INVALID');
- const http=createTrixHttpDispatch({apiOrigin,fetchImpl,timeoutMs});
+ const http=createTrixHttpDispatch({apiOrigin,fetchImpl,timeoutMs,scopedConsentQualificationEnabled});
  let token=null,deadline=0,epoch=0,closed=false,loggingIn=false;
  const clear=()=>{token=null;deadline=0;epoch++};
  const close=()=>{closed=true;clear();http.close()};
@@ -83,6 +84,19 @@ export function createTrixHttpSessionBridge({apiOrigin,fetchImpl,timeoutMs,now=D
        typeof b.text!=='string'||!b.text.trim()))))throw Error('TRIX_RESPONSE_REJECTED');
   return result;
  };
+ const readScopedConsent=async scope=>{
+  if(scopedConsentQualificationEnabled!==true)throw Error('TRIX_SCOPED_CONSENT_DISABLED');
+  const result=await authenticated('GET',scopedConsentPath(scope));
+  if(result.ok)prepareScopedConsent(scope,result.body);
+  return result;
+ };
+ const writeScopedConsent=async(scope,body)=>{
+  if(scopedConsentQualificationEnabled!==true)throw Error('TRIX_SCOPED_CONSENT_DISABLED');
+  validateScopedTransition(scope,body);
+  const result=await authenticated('POST',scopedConsentPath(scope),body);
+  if(result.ok)validateScopedReceipt(scope,body,result.body);
+  return result;
+ };
  const logout=async()=>{
   if(closed)throw Error('TRIX_SESSION_CLOSED');
   const previous=token;clear();
@@ -94,5 +108,5 @@ export function createTrixHttpSessionBridge({apiOrigin,fetchImpl,timeoutMs,now=D
    return Object.freeze({authenticated:false,revocationConfirmed:true});
   }catch{throw Error('TRIX_LOGOUT_UNCONFIRMED')}
  };
- return Object.freeze({login,request,readAccess,checkSession,logout,close});
+ return Object.freeze({login,request,readAccess,checkSession,logout,close,readScopedConsent,writeScopedConsent});
 }

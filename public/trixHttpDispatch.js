@@ -1,4 +1,5 @@
 /* HTTP dispatch preparation. No automatic activation, ambient fetch or session storage. */
+import {SCOPED_CONSENT_ORIGIN,SCOPED_CONSENT_SCOPES,scopedConsentPath} from './trixScopedConsent.js';
 const routes=Object.freeze({
  '/v1/independent/authentication/password':'POST',
  '/v1/independent/authentication/session':'GET',
@@ -8,8 +9,10 @@ const routes=Object.freeze({
  '/v1/native/conversation-consent':['GET','POST'],
  '/v1/native/text-turns':'POST',
 });
-export function createTrixHttpDispatch({apiOrigin,fetchImpl,timeoutMs=15000}={}){
+export function createTrixHttpDispatch({apiOrigin,fetchImpl,timeoutMs=15000,scopedConsentQualificationEnabled=false}={}){
  const fail=()=>{throw Error('TRIX_HTTP_CONFIGURATION_INVALID')};
+ if(typeof scopedConsentQualificationEnabled!=='boolean'||
+    (scopedConsentQualificationEnabled&&apiOrigin!==SCOPED_CONSENT_ORIGIN))fail();
  if(typeof apiOrigin!=='string'||typeof fetchImpl!=='function'||
     !Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>60000)fail();
  let base;
@@ -23,7 +26,8 @@ export function createTrixHttpDispatch({apiOrigin,fetchImpl,timeoutMs=15000}={})
  const dispatch=async request=>{
   if(closed)throw Error('TRIX_HTTP_CLOSED');
   const {path,method,body}=request||{};
-  if(!Object.hasOwn(routes,path)||![routes[path]].flat().includes(method))
+  const scoped=scopedConsentQualificationEnabled&&SCOPED_CONSENT_SCOPES.some(scope=>scopedConsentPath(scope)===path);
+  if(scoped?!['GET','POST'].includes(method):(!Object.hasOwn(routes,path)||![routes[path]].flat().includes(method)))
    throw Error('TRIX_HTTP_REQUEST_INVALID');
   const headers=request.headers||{};
   const login=path==='/v1/independent/authentication/password';

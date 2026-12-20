@@ -1,5 +1,7 @@
 /* Page state only. No fetch, storage, credentials in view state, or voice activation. */
-export function createTrixPageController({configured=false,createBridge,render,randomId,onConsentNotice=async()=>{},clearConsentNotice=()=>{}}={}) {
+import {SCOPED_CONSENT_SCOPES,prepareScopedConsent,validateScopedReceipt} from './trixScopedConsent.js';
+export function createTrixPageController({configured=false,createBridge,render,randomId,onConsentNotice=async()=>{},clearConsentNotice=()=>{},scopedConsentQualificationEnabled=false}={}) {
+ if(typeof scopedConsentQualificationEnabled!=='boolean')throw Error('TRIX_SCOPED_CONSENT_CONFIGURATION');
  if(typeof onConsentNotice!=='function'||typeof clearConsentNotice!=='function')throw Error('TRIX_NOTICE_CALLBACK_REQUIRED');
  if(typeof render!=='function')throw Error('TRIX_VIEW_REQUIRED');
  if(configured!==false&&configured!==true)throw Error('TRIX_CONFIGURATION_INVALID');
@@ -7,13 +9,16 @@ export function createTrixPageController({configured=false,createBridge,render,r
   throw Error('TRIX_CONFIGURATION_INVALID');
  let access=null,accessStatus='NOT_QUERIED',accessLoading=false;
  let bridge=null,binding=null,pending=null,history=[],revision=0,epoch=0,busy=false;
+ let scopedConsents=null,scopedStatus='NOT_QUERIED';
+ const clearScoped=()=>{scopedConsents=null;scopedStatus='NOT_QUERIED'};
  let phase=configured?'SIGNED_OUT':'UNCONFIGURED',message='',withdrawalStatus='NONE';
  const emit=()=>render(Object.freeze({
   phase,busy,message,pending:pending!==null,voiceEnabled:false,withdrawalStatus,
   access,accessStatus,accessLoading,
+  ...(scopedConsentQualificationEnabled?{scopedConsents,scopedStatus}:{}),
   history:Object.freeze(history.map(item=>Object.freeze({...item}))),
  }));
- const reset=()=>{access=null;accessStatus='NOT_QUERIED';accessLoading=false;binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE';try{Promise.resolve(clearConsentNotice()).catch(()=>{})}catch{}};
+ const reset=()=>{clearScoped();access=null;accessStatus='NOT_QUERIED';accessLoading=false;binding=null;pending=null;history=[];revision=0;withdrawalStatus='NONE';try{Promise.resolve(clearConsentNotice()).catch(()=>{})}catch{}};
  const readyBinding=async()=>{
   const result=await bridge.request('bootstrap');
   if(!result?.ok)throw Error('TRIX_BOOTSTRAP_REJECTED');
@@ -111,7 +116,7 @@ export function createTrixPageController({configured=false,createBridge,render,r
      !['READY','CONSENT_REQUIRED'].includes(phase)||(busy&&phase!=='READY'))return false;
   const current=bridge,targetRevision=revision,seq=++epoch;
   // Stop display/delivery locally before waiting for the server transition.
-  binding=null;pending=null;phase='CONSENT_UNCONFIRMED';
+  clearScoped();binding=null;pending=null;phase='CONSENT_UNCONFIRMED';
   withdrawalStatus='PENDING';busy=true;message='Solicitando retirada do consentimento...';emit();
   try{
    const result=await current.request('consentWrite',{
@@ -181,6 +186,59 @@ export function createTrixPageController({configured=false,createBridge,render,r
    return false;
   }finally{if(seq===epoch&&bridge===current){accessLoading=false;emit()}}
  };
+ const scopedAvailable=()=>scopedConsentQualificationEnabled===true&&!!bridge&&!busy&&
+  !['SIGNED_OUT','UNCONFIGURED'].includes(phase);
+ const scopedRejected=()=>{const prior=bridge;++epoch;bridge=null;reset();busy=false;phase='SIGNED_OUT';
+  try{prior?.close()}catch{} message='Seu acesso foi encerrado. Entre novamente.';emit()};
+ const refreshScopedConsents=async()=>{
+  if(!scopedAvailable())return false;
+  const current=bridge,seq=epoch;busy=true;scopedConsents=null;scopedStatus='LOADING';emit();
+  try{
+   const found={};
+   for(const scope of SCOPED_CONSENT_SCOPES){
+    const result=await current.readScopedConsent(scope);
+    if(seq!==epoch||bridge!==current)return false;
+    if(result?.status===401){scopedRejected();return false}
+    if(!result?.ok)throw Error('TRIX_SCOPED_CONSENT_UNCONFIRMED');
+    found[scope]=prepareScopedConsent(scope,result.body);
+   }
+   scopedConsents=Object.freeze(found);scopedStatus='CONFIRMED';return true;
+  }catch{
+   if(seq===epoch&&bridge===current){scopedConsents=null;scopedStatus='UNAVAILABLE'}
+   return false;
+  }finally{if(seq===epoch&&bridge===current){busy=false;emit()}}
+ };
+ const transitionScopedConsent=async(scope,{action,confirmed=false,noticeSha256}={})=>{
+  if(!scopedAvailable()||confirmed!==true||!SCOPED_CONSENT_SCOPES.includes(scope)||
+     scopedStatus!=='CONFIRMED'||!scopedConsents)return false;
+  const previous=scopedConsents[scope];
+  if(!previous||noticeSha256!==previous.noticeSha256||
+     (action==='ACCEPT'?previous.status!=='NOT_ACCEPTED':
+      action!=='WITHDRAW'||!['ACCEPTED','NOT_CURRENT'].includes(previous.status)))return false;
+  const current=bridge,seq=epoch,others=scopedConsents;
+  const body={action,expected_revision:previous.revision,expected_notice_sha256:previous.noticeSha256};
+  busy=true;scopedConsents=null;scopedStatus='LOADING';emit();
+  try{
+   const result=await current.writeScopedConsent(scope,body);
+   if(seq!==epoch||bridge!==current)return false;
+   if(result?.status===401){scopedRejected();return false}
+   if(!result?.ok)throw Error('TRIX_SCOPED_CONSENT_UNCONFIRMED');
+   validateScopedReceipt(scope,body,result.body);
+   const read=await current.readScopedConsent(scope);
+   if(seq!==epoch||bridge!==current)return false;
+   if(read?.status===401){scopedRejected();return false}
+   if(!read?.ok)throw Error('TRIX_SCOPED_CONSENT_UNCONFIRMED');
+   const record=prepareScopedConsent(scope,read.body);
+   if(record.noticeSha256!==body.expected_notice_sha256||record.revision!==result.body.revision||
+      record.status!==result.body.status||record.active!==result.body.active||
+      read.body.current.context_reference!==result.body.context_reference)
+    throw Error('TRIX_SCOPED_CONSENT_UNCONFIRMED');
+   scopedConsents=Object.freeze({...others,[scope]:record});scopedStatus='CONFIRMED';return true;
+  }catch{
+   if(seq===epoch&&bridge===current){scopedConsents=null;scopedStatus='UNAVAILABLE'}
+   return false;
+  }finally{if(seq===epoch&&bridge===current){busy=false;emit()}}
+ };
  let checkingAccess=false;
  const checkAccess=async()=>{
   if(checkingAccess||!bridge||!['READY','CONSENT_REQUIRED'].includes(phase))return false;
@@ -214,5 +272,5 @@ export function createTrixPageController({configured=false,createBridge,render,r
   finally{current.close()}
  };
  emit();
- return Object.freeze({login,acceptConsent,withdrawConsent,send,refreshAccess,checkAccess,logout});
+ return Object.freeze({login,acceptConsent,withdrawConsent,send,refreshAccess,checkAccess,logout,refreshScopedConsents,transitionScopedConsent});
 }
