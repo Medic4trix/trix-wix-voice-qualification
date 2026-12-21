@@ -1,5 +1,8 @@
 /* Browser adapter for an explicitly injected Wix admin web method. No Google credentials. */
-const ORIGIN = 'https://trix-api-staging-szj4l7qc5q-rj.a.run.app';
+import {HOSTED_SCOPED_CONSENT_ORIGIN,SCOPED_CONSENT_SCOPES,scopedConsentPath} from './trixScopedConsent.js';
+const ORIGIN = HOSTED_SCOPED_CONSENT_ORIGIN;
+const scopedRoutes = new Set(SCOPED_CONSENT_SCOPES.flatMap(scope =>
+ ['GET','POST'].map(method=>method+' '+scopedConsentPath(scope))));
 const routes = new Set([
  'POST /v1/independent/authentication/password',
  'GET /v1/independent/authentication/session',
@@ -11,14 +14,16 @@ const routes = new Set([
  'POST /v1/native/text-turns',
 ]);
 
-export function createTrixWixBackendFetch({invoke} = {}) {
- if(typeof invoke !== 'function')throw Error('TRIX_WIX_INVOKER_REQUIRED');
+export function createTrixWixBackendFetch({invoke,hostedScopedConsentQualificationEnabled=false} = {}) {
+ if(typeof invoke !== 'function'||typeof hostedScopedConsentQualificationEnabled!=='boolean')throw Error('TRIX_WIX_INVOKER_REQUIRED');
  return async (url,options = {}) => {
   const fail = () => {throw Error('TRIX_WIX_TRANSPORT_UNAVAILABLE')};
   let target;
   try{target = new URL(url)}catch{fail()}
   if(target.origin !== ORIGIN || target.href !== url || target.search || target.hash ||
-     !routes.has(options.method + ' ' + target.pathname) || options.signal?.aborted)fail();
+     !(routes.has(options.method+' '+target.pathname)||
+        (hostedScopedConsentQualificationEnabled&&scopedRoutes.has(options.method+' '+target.pathname)))||
+     options.signal?.aborted)fail();
   const headers = options.headers ?? {};
   if(!headers || typeof headers !== 'object' || Array.isArray(headers) ||
      Object.keys(headers).some(k=>!['Authorization','Content-Type','Idempotency-Key'].includes(k)))fail();

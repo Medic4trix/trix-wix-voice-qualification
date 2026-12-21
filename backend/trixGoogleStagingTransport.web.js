@@ -13,3 +13,15 @@ export const dispatchGoogleStaging = webMethod(
  Permissions.Admin,
  async request => transport(request)
 );
+
+
+// Separate, admin-only qualification entry; unchanged original wrapper above.
+const scopedQualificationTransport = createGoogleStagingTransport({
+ getGoogleBearer: getGoogleStagingBearer,
+ fetchImpl: fetch,
+ hostedScopedConsentQualificationEnabled: true
+});
+export const dispatchGoogleScopedConsentStaging = webMethod(
+ Permissions.Admin,
+ async request => scopedQualificationTransport(request)
+);

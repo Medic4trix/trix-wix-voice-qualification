@@ -1,5 +1,6 @@
 /* Canonical server notice projection for local synthetic qualification only. */
 export const SCOPED_CONSENT_ORIGIN='https://api.synthetic.invalid';
+export const HOSTED_SCOPED_CONSENT_ORIGIN='https://trix-api-staging-szj4l7qc5q-rj.a.run.app';
 export const SCOPED_CONSENT_SCOPES=Object.freeze(['health-memory','international-transfer']);
 const identities=Object.freeze({
  'health-memory':Object.freeze(['HEALTH_DATA_AND_CLINICAL_MEMORY','TRIX-V1-HEALTH-MEMORY-v1']),
